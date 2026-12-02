@@ -1,0 +1,43 @@
+#!/bin/sh
+# Check mcrl2/one_train_per_segment.mcf for each of the four translations, then
+# check that each translation is strongly bisimilar to its unfolded version.
+# Requires the mCRL2 tools used below on PATH.
+set -e
+cd "$(dirname "$0")"
+
+for tool in mcrl22lps lps2pbes pbessolve lpsactionrename lps2lts ltscompare; do
+    if ! command -v "$tool" >/dev/null 2>&1; then
+        echo "Error: $tool not found. Add the mCRL2 tools to PATH." >&2
+        exit 1
+    fi
+done
+
+mkdir -p out
+for model in Uncontrolled_trains_instance_unfolded Controlled_trains_instance_unfolded \
+             Uncontrolled_trains_instance Controlled_trains_instance; do
+    mcrl22lps "mcrl2/$model.mcrl2" "out/$model.lps"
+    lps2pbes --formula=mcrl2/one_train_per_segment.mcf "out/$model.lps" "out/$model.pbes"
+    result=$(pbessolve "out/$model.pbes")
+    echo "$model: $result"
+done
+
+# Compare each translation with its unfolded version up to strong bisimulation.
+# The rule MOVE_RIGHT for train t1 is the action MOVE_RIGHT(t1) in one translation
+# and MOVE_RIGHT_t1 in the other, so the actions are renamed first. This keeps the
+# check strict: each RSL* rule must map to the same action in both translations.
+# Hiding the actions with ltscompare --tau would not check that.
+cat > out/rename.ren <<'EOF'
+act MOVE_RIGHT_t1, MOVE_RIGHT_t2, MOVE_LEFT_t1, MOVE_LEFT_t2;
+rename
+  MOVE_RIGHT(t1) => MOVE_RIGHT_t1;
+  MOVE_RIGHT(t2) => MOVE_RIGHT_t2;
+  MOVE_LEFT(t1) => MOVE_LEFT_t1;
+  MOVE_LEFT(t2) => MOVE_LEFT_t2;
+EOF
+for model in Uncontrolled_trains_instance Controlled_trains_instance; do
+    lpsactionrename --renamefile=out/rename.ren "out/$model.lps" "out/${model}_renamed.lps"
+    lps2lts "out/${model}_renamed.lps" "out/${model}_renamed.aut"
+    lps2lts "out/${model}_unfolded.lps" "out/${model}_unfolded.aut"
+    result=$(ltscompare -q -ebisim "out/${model}_renamed.aut" "out/${model}_unfolded.aut")
+    echo "$model bisimilar to ${model}_unfolded: $result"
+done

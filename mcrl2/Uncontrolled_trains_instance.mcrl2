@@ -1,0 +1,106 @@
+% MISSING! There is no direct equivalent of the RSL* scheme declaration in mCRL2.
+% We use the scheme name as the file name; see ../rsl/Uncontrolled_trains_instance.rsl.
+
+sort TrainId = struct t1 | t2;
+
+% MISSING! There is no direct equivalent of the RSL* bounded integer subtype in mCRL2.
+% SegmentId is just an alias for Int.
+% We must use other ways to keep the reachable positions within min and max.
+% We must ensure that the initial positions satisfy the bounds,
+% and we must ensure that every transition preserves those bounds.
+
+sort SegmentId = Int;
+
+% Value definitions
+map _max, _min: Int;
+
+% The value for min is set to 1 as part of its definition in RSL*.
+eqn _min = 1;
+
+% In this case the axiom fixes max at 5, so we can translate it as an equation.
+eqn _max = 5;
+
+% We can make a function to check whether an Int is a valid SegmentId.
+map isSegmentId: Int -> Bool;
+var n: Int;
+eqn isSegmentId(n) = (n >= _min && n <= _max);
+
+% In this translation we use the function to check the initial positions
+% and the new position computed by each movement rule.
+% If a rule computes an out-of-bounds position, the added guard disables that move.
+
+
+% In the transition_system we encounter the generic variable position,
+% which gives a segment for each train.
+% The variable must be part of the state, so we make the transition system
+% a process in mCRL2 and put position in as a process parameter.
+sort Positions = TrainId -> SegmentId;
+
+
+% In this case the initial constraints fix the position of every train,
+% so we can define the starting positions as follows. mCRL2 does not allow
+% a constant with the same name as a variable, so we use the RSL* variable
+% name with the prefix init_.
+map init_position: Positions;
+eqn init_position(t1) = 1;
+    init_position(t2) = 4;
+
+% position has result type SegmentId, so every initial position
+% must satisfy the restriction on SegmentId.
+% If this guard is false, the mCRL2 model starts in deadlock.
+init (forall t: TrainId. isSegmentId(init_position(t))) ->
+       uncontrolled_trains(init_position);
+
+
+% For each named guarded command we can declare an action.
+% We can optionally include the train ID to identify which train moves.
+% This will make it easier to see which train moves when debugging.
+
+act MOVE_RIGHT, MOVE_LEFT: TrainId;
+
+
+% For verification purposes we can implement the RSL* expression inside G(...)
+% as a function that returns Bool.
+map one_train_per_segment: Positions -> Bool;
+var p: Positions;
+eqn one_train_per_segment(p) =
+      forall tr1,tr2: TrainId.
+        (tr1 != tr2 => p(tr1) != p(tr2));
+
+% We make an action to report the result of that function for verification.
+act check_one_train_per_segment: Bool;
+% We add an observation branch to the process below. It offers this action
+% with the current result and leaves the positions unchanged.
+% We can then put the following mu-calculus formula in a separate .mcf file:
+%   [true*][check_one_train_per_segment(false)]false
+% This asserts that no reachable state, including the initial state,
+% can report false.
+
+
+% We can use the name of the transition system as the process name
+% and its state variables as process parameters.
+proc uncontrolled_trains(position: Positions) =
+
+    % Nondeterministic choice between branches is expressed as '+'.
+    % 'sum t: TrainId.' is a quantified choice over all trains.
+    % The guard determines whether the chosen train can make the move.
+    (sum t: TrainId.
+        % The first condition comes from the guard in the RSL* rule.
+        % The second checks that the new value is a valid SegmentId.
+        % Since the current position is in bounds, the first condition
+        % already ensures that moving one segment right stays in bounds.
+        ((position(t) < _max) && isSegmentId(position(t) + 1)) ->
+            MOVE_RIGHT(t) .
+            % We continue with the position of train t increased by 1.
+            % This is done with a function update: position[t -> position(t) + 1].
+            % All other trains keep their previous positions.
+            uncontrolled_trains(position[t -> position(t) + 1]))
+    +
+    (sum t: TrainId.
+        ((position(t) > _min) && isSegmentId(position(t) - 1)) ->
+            MOVE_LEFT(t) .
+            uncontrolled_trains(position[t -> position(t) - 1]))
+
+    +
+    check_one_train_per_segment(one_train_per_segment(position)) .
+        uncontrolled_trains(position);

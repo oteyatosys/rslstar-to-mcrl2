@@ -1,0 +1,41 @@
+scheme Uncontrolled_trains_instance =
+-- the configuration parameters TrainId, min and max are now instantiated with explicit type/values
+    class 
+        type 
+            TrainId == t1 | t2,   
+            SegmentId = {| n : Int :- n >= min /\ n <= max |}
+        value
+            min : Int = 1,
+            max : Int
+        axiom max = 5    
+
+        transition_system [uncontrolled_trains]
+            variable
+                position[ t : TrainId ] : SegmentId
+                
+            init_constraint
+         	position[.t1.] = 1, position[.t2.] = 4 
+
+       	    transition_rules
+                    ([=] t : TrainId :- 
+                     [MOVE_RIGHT] 
+                       position[.t.] < max
+                        ==> 
+                        position'[.t.] = position[.t.] + 1
+                    )
+                [=]
+                
+                    ([=] t : TrainId :- 
+                     [MOVE_LEFT] 
+                        position[.t.] > min 
+                        ==> 
+                        position'[.t.] = position[.t.] - 1
+                    )
+        end
+
+      ltl_assertion  
+        [one_train_per_segment] uncontrolled_trains |- 
+          G(all tr1 : TrainId, tr2 : TrainId :-
+            tr1 ~= tr2 => position[.tr1.] ~= position[.tr2.])  -- this will be false
+
+    end

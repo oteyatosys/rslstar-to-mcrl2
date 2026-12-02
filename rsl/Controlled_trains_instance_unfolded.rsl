@@ -1,0 +1,44 @@
+scheme Controlled_trains_instance_unfolded = class
+    type
+        TrainId == t1 | t2,
+        SegmentId = {| n : Int :- (n >= min) /\ (n <= max) |}
+    value
+        min : Int = 1,
+        max : Int = 5
+
+    transition_system [controlled_trains]
+        variable
+            position_t1 : SegmentId,
+            position_t2 : SegmentId
+
+        init_constraint
+            position_t1 = 1,
+            position_t2 = 4
+
+        transition_rules
+            [MOVE_RIGHT_t1]
+                (position_t1 < max) /\ (((t1 ~= t1) => (position_t1 ~= (position_t1 + 1))) /\ ((t2 ~= t1) => (position_t2 ~= (position_t1 + 1))))
+                ==>
+                position_t1' = (position_t1 + 1)
+            [=]
+            [MOVE_RIGHT_t2]
+                (position_t2 < max) /\ (((t1 ~= t2) => (position_t1 ~= (position_t2 + 1))) /\ ((t2 ~= t2) => (position_t2 ~= (position_t2 + 1))))
+                ==>
+                position_t2' = (position_t2 + 1)
+            [=]
+            [MOVE_LEFT_t1]
+                (position_t1 > min) /\ (((t1 ~= t1) => (position_t1 ~= (position_t1 - 1))) /\ ((t2 ~= t1) => (position_t2 ~= (position_t1 - 1))))
+                ==>
+                position_t1' = (position_t1 - 1)
+            [=]
+            [MOVE_LEFT_t2]
+                (position_t2 > min) /\ (((t1 ~= t2) => (position_t1 ~= (position_t2 - 1))) /\ ((t2 ~= t2) => (position_t2 ~= (position_t2 - 1))))
+                ==>
+                position_t2' = position_t2 - 1
+
+    end
+
+    ltl_assertion
+        [one_train_per_segment] controlled_trains |- G ((((((t1 ~= t1) => (position_t1 ~= position_t1)) /\ ((t1 ~= t2) => (position_t1 ~= position_t2))) /\ ((t2 ~= t1) => (position_t2 ~= position_t1))) /\ ((t2 ~= t2) => (position_t2 ~= position_t2))))
+
+end
