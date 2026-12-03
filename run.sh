@@ -48,7 +48,8 @@ done
 # The idiomatic (component-based) translations. Their property is stated over
 # the observation action at(t, p) instead of check_one_train_per_segment(b),
 # so they use a different formula file.
-for model in idiomatic_at_uncontrolled_instance idiomatic_at_controlled_instance; do
+for model in idiomatic_at_uncontrolled_instance idiomatic_at_controlled_instance \
+             idiomatic_controller_controlled_instance; do
     mcrl22lps "mcrl2/idiomatic/$model.mcrl2" "out/$model.lps"
     lps2pbes --formula=mcrl2/properties/one_train_per_segment_at.mcf "out/$model.lps" "out/$model.pbes"
     result=$(pbessolve "out/$model.pbes")
@@ -63,7 +64,8 @@ done
 # to in the other. Comparing with the unfolded versions as well would add
 # nothing: bisimilarity is transitive and they were compared above.
 for pair in idiomatic_at_uncontrolled_instance:Uncontrolled_trains_instance \
-            idiomatic_at_controlled_instance:Controlled_trains_instance; do
+            idiomatic_at_controlled_instance:Controlled_trains_instance \
+            idiomatic_controller_controlled_instance:Controlled_trains_instance; do
     idiomatic=${pair%%:*}
     direct=${pair#*:}
     lps2lts "out/$idiomatic.lps" "out/$idiomatic.aut"

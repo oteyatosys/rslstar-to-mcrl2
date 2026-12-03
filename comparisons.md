@@ -352,6 +352,16 @@ running time.
 - The tools were run with their default options. Other linearisation or
   rewriter options may change the picture, especially for the controlled
   idiomatic model.
-- A controlled idiomatic model with fewer parallel processes, for example one
-  process that holds the occupancy of all segments, may avoid the summand
-  explosion. It would also be closer to the direct translation.
+- A controlled idiomatic model with one controller process instead of the
+  segment processes (`idiomatic_controller_controlled_instance.mcrl2`) avoids
+  the summand explosion. It is not part of `fair.py`. Measured with the same
+  scaling, 2 trains, `at`, median of 3 runs:
+
+  | m  | Summands | lts  | solve |
+  |---:|---------:|-----:|------:|
+  | 10 | 6        | 0.13 | 0.14  |
+  | 20 | 6        | 0.15 | 0.17  |
+  | 40 | 6        | 0.20 | 0.32  |
+
+  It is as fast as the direct translation, but it puts the shared information
+  back in one process.

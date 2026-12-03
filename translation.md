@@ -278,6 +278,23 @@ it:
   `tau` step, so the visible moves are exactly `MOVE_RIGHT(t)` and
   `MOVE_LEFT(t)`.
 
+### Controlled with a controller
+
+`idiomatic_controller_controlled_instance.mcrl2` replaces the segment
+processes by one `Controller` process that holds the occupancy of all
+segments as a function `SegmentId -> Bool`. A move is the multi-action
+`MOVE_RIGHT(t) | request(p, p + 1)`, and the controller grants it with
+`grant(from, to)` only when `to` is free, and then updates the occupancy.
+
+The linear process has 6 action summands for any number of segments, against
+82 for the segment model at 5 segments and 6242 at 40, and it is as fast as the
+direct translation (see comparisons.md). The price is that the shared
+information is back in one process, as in the direct translation. If the
+controller held all positions instead of the occupancy, it could also evaluate
+`one_train_per_segment` with the check branch, so no monitor would be needed.
+We keep the segment model as the main idiomatic model, because it is the one
+that differs from the direct translation.
+
 `run.sh` checks that each idiomatic translation is strongly bisimilar to the
 direct translation of the same specification, with the observation actions
 hidden.

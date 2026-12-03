@@ -19,6 +19,9 @@ schemes in the usual mCRL2 style instead of copying the RSL* structure. Each
 train is its own process, and the processes run in parallel. In the controlled
 version each segment is also a process, and a train must claim a free segment
 before it can enter it. That replaces the RSL* guard over all other trains.
+`mcrl2/idiomatic/idiomatic_controller_controlled_instance.mcrl2` is a variant
+of the controlled version with one controller process instead of the segment
+processes.
 These files are an alternative modelling strategy for these two schemes, not a
 general way of translating RSL*.
 
@@ -46,14 +49,16 @@ Uncontrolled_trains_instance bisimilar to Uncontrolled_trains_instance_unfolded:
 Controlled_trains_instance bisimilar to Controlled_trains_instance_unfolded: true
 idiomatic_at_uncontrolled_instance: false
 idiomatic_at_controlled_instance: true
+idiomatic_controller_controlled_instance: true
 idiomatic_at_uncontrolled_instance bisimilar to Uncontrolled_trains_instance: true
 idiomatic_at_controlled_instance bisimilar to Controlled_trains_instance: true
+idiomatic_controller_controlled_instance bisimilar to Controlled_trains_instance: true
 ```
 
 `false` means that two trains can reach the same segment. Lines 5 and 6
 compare each translation with its unfolded version up to strong bisimulation.
 The script first renames actions such as `MOVE_RIGHT(t1)` to `MOVE_RIGHT_t1`;
-the comment in `run.sh` explains why. The last two lines compare each idiomatic
+the comment in `run.sh` explains why. The last three lines compare each idiomatic
 translation with the direct translation of the same scheme, with the
 observation actions hidden on both sides. The results were produced with
 mCRL2 202607.0.
