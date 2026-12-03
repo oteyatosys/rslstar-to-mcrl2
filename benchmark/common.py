@@ -3,6 +3,7 @@ m segments, and run the mCRL2 tools with timing."""
 import os
 import re
 import shutil
+import statistics
 import subprocess
 import sys
 import time
@@ -103,6 +104,17 @@ def measure(base, formula):
         res["pbes"], _ = run(["lps2pbes", "-f", os.path.join(PROPERTIES, formula), base + ".lps", base + ".pbes"])
         res["solve"], out = run(["pbessolve", base + ".pbes"])
         res["result"] = out.strip()
+    return res
+
+
+def measure_median(base, formula, repeats):
+    """Run measure repeats times and take the median of each time. The counts
+    and the result are the same in every run."""
+    runs = [measure(base, formula) for _ in range(repeats)]
+    res = dict(runs[0])
+    for key in ["lin", "lts", "pbes", "solve"]:
+        if res[key] is not None:
+            res[key] = statistics.median(r[key] for r in runs)
     return res
 
 

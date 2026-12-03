@@ -60,14 +60,14 @@ mCRL2 202607.0.
 
 ## Benchmarks
 
-The running-time comparisons in `comparisons.md` are made with two scripts.
+The running-time comparisons in `comparisons.md` are made with the first two scripts below.
 They scale the models to more trains and segments and write them to
 `out/benchmark/`:
 
 ```sh
-python3 benchmark/solutions.py   # the three solutions, about 10 minutes
-python3 benchmark/fair.py        # direct vs idiomatic, same encoding, about 2 minutes
 python3 benchmark/direct_encodings.py   # property encodings on the direct model, under a minute
+python3 benchmark/fair.py        # direct vs idiomatic, same encoding, about 2 minutes
+python3 benchmark/solutions.py   # the three solutions (not used in the report), a few seconds
 ```
 
 The sizes are set in `CONFIGS` at the top of each script.

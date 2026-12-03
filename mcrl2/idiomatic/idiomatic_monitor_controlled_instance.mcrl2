@@ -2,7 +2,7 @@
 
 % Types
 sort TrainId = struct t1 | t2;
-sort SegmentId = Int;   % subtype 1..5 not enforced
+sort SegmentId = Int;   % subtype 1..5 checked on updates with isSegmentId
 sort Positions = TrainId -> SegmentId;
 sort Occupancy = struct free | occupied(train: TrainId);
 
@@ -10,6 +10,11 @@ sort Occupancy = struct free | occupied(train: TrainId);
 map _min, _max: Int;
 eqn _min = 1;
     _max = 5;
+
+% Subtype check, used on every update of a SegmentId value
+map isSegmentId: Int -> Bool;
+var n: Int;
+eqn isSegmentId(n) = (n >= _min && n <= _max);
 
 % Initial constraint
 map init_position: Positions;
@@ -48,8 +53,8 @@ act right, left,                    % train side
 
 % One train: moves by releasing its segment and claiming the next
 proc Train(t: TrainId, p: SegmentId) =
-     (p < _max) -> MOVE_RIGHT(t) | release(t, p) | claim(t, p + 1) | right(t) . Train(t, p + 1)
-   + (p > _min) -> MOVE_LEFT(t)  | release(t, p) | claim(t, p - 1) | left(t)  . Train(t, p - 1);
+     (p < _max && isSegmentId(p + 1)) -> MOVE_RIGHT(t) | release(t, p) | claim(t, p + 1) | right(t) . Train(t, p + 1)
+   + (p > _min && isSegmentId(p - 1)) -> MOVE_LEFT(t)  | release(t, p) | claim(t, p - 1) | left(t)  . Train(t, p - 1);
 
 % One segment: accepts a train when free, released only by its own train
 proc Segment(s: SegmentId, o: Occupancy) =

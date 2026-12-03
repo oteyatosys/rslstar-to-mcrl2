@@ -7,7 +7,7 @@ import os
 
 from common import HEADER, OUT, measure, read_model, row, scale, setup, write_model
 
-CONFIGS = [(2, 100), (3, 25), (4, 10)]   # (trains, segments)
+CONFIGS = [(2, 5), (2, 10), (3, 5), (3, 10)]   # (trains, segments)
 
 SOLUTIONS = [  # (name, model file, formula)
     ("direct + check",      "{K}_trains_instance",           "one_train_per_segment_check.mcf"),

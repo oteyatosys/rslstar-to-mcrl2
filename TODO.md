@@ -6,6 +6,11 @@
 
 - (done) Switch to not checking initial constraints in any of the models
 
+- (done) Check the subtype with `isSegmentId` on every update again, in all
+  eight models (in the idiomatic models on the moves of `Train`). The initial
+  values are assumed to be in range and are not checked. The state spaces and
+  summand counts are unchanged; the benchmarks are rerun.
+
 - (done) Construct idiomatic mCRL2 models for the railway specifications.
 
 - (done) Document the issue about mussing subtypes what it means for init constraints. A construct limne (check) -> Process(..) will be converted to an extra control state. For the idiomatic models this will have to be checked in each train process
@@ -13,8 +18,8 @@
 
 - Write the discussion of subtypes and initial constraints in the report.
   The material is in the open question "Initial values outside the subtype"
-  in translation.md. Section 4.4 "Preserving the subtype" of the report
-  outline should be updated: we no longer add a check.
+  in translation.md. Section 4.4 "Subtypes" of the report: check on updates,
+  initial values assumed in range.
 
 - Mention that i have edited the transition system name for controlled trains to `controlled_trains` in the report, and that the translation is now consistent with that.
   (The rename is done in the RSL* file and the translation; only the report

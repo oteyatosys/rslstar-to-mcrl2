@@ -2,12 +2,17 @@
 
 % Types
 sort TrainId = struct t1 | t2;
-sort SegmentId = Int;   % subtype 1..5 not enforced
+sort SegmentId = Int;   % subtype 1..5 checked on updates with isSegmentId
 
 % Values
 map _min, _max: Int;
 eqn _min = 1;
     _max = 5;
+
+% Subtype check, used on every update of a SegmentId value
+map isSegmentId: Int -> Bool;
+var n: Int;
+eqn isSegmentId(n) = (n >= _min && n <= _max);
 
 % Initial constraint
 map init_position_t1, init_position_t2: SegmentId;
@@ -32,22 +37,22 @@ act check_one_train_per_segment: Bool;
 
 % Transition system: bound check and destination free, kept as unfolded
 proc controlled_trains(position_t1,position_t2: SegmentId) =
-    ((position_t1 < _max) &&
+    ((position_t1 < _max) && isSegmentId(position_t1 + 1) &&
      ((t1 != t1) => (position_t1 != position_t1 + 1)) &&
      ((t2 != t1) => (position_t2 != position_t1 + 1))) ->
       MOVE_RIGHT_t1 . controlled_trains(position_t1 + 1, position_t2)
   +
-    ((position_t2 < _max) &&
+    ((position_t2 < _max) && isSegmentId(position_t2 + 1) &&
      ((t1 != t2) => (position_t1 != position_t2 + 1)) &&
      ((t2 != t2) => (position_t2 != position_t2 + 1))) ->
       MOVE_RIGHT_t2 . controlled_trains(position_t1, position_t2 + 1)
   +
-    ((position_t1 > _min) &&
+    ((position_t1 > _min) && isSegmentId(position_t1 - 1) &&
      ((t1 != t1) => (position_t1 != position_t1 - 1)) &&
      ((t2 != t1) => (position_t2 != position_t1 - 1))) ->
       MOVE_LEFT_t1 . controlled_trains(position_t1 - 1, position_t2)
   +
-    ((position_t2 > _min) &&
+    ((position_t2 > _min) && isSegmentId(position_t2 - 1) &&
      ((t1 != t2) => (position_t1 != position_t2 - 1)) &&
      ((t2 != t2) => (position_t2 != position_t2 - 1))) ->
       MOVE_LEFT_t2 . controlled_trains(position_t1, position_t2 - 1)

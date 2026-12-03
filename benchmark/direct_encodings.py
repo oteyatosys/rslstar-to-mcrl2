@@ -1,27 +1,27 @@
-"""Compare the ways of checking G(one_train_per_segment) on the direct
-(folded) translation, which has the whole state in one process (see
-comparisons.md):
+"""Section 5: the ways of checking G(one_train_per_segment) on the direct
+(folded) controlled translation, which has the whole state in one process
+(see comparisons.md):
 
-  none         no observation, state-space generation only (baseline)
-  check        check_one_train_per_segment(b) in every state (the translation)
-  at           at(t, p) for every train, one_train_per_segment_at.mcf
-  violation    violation only where the property is false,
-               checked with [true*][violation]false
-  violation/a  the same model, checked with lps2lts --action=violation
-               instead of a PBES
+  none       no observation, state-space generation only (baseline)
+  check      check_one_train_per_segment(b) in every state (the translation)
+  at         at(t, p) for every train, one_train_per_segment_at.mcf
+  violation  violation only where the property is false,
+             checked with [true*][violation]false
 
-The controlled model is the main case (the property holds). The uncontrolled
-model is the contrast (the property fails).
+The point is the number of states and transitions, which differ exactly as
+the encodings predict. The times are the median of REPEATS runs and show
+that the encoding hardly matters.
 
 Run from anywhere, with the mCRL2 tools on PATH:  python3 benchmark/direct_encodings.py
 """
 import os
-import re
 
-from common import HEADER, OUT, measure, read_model, row, run, scale, setup, write_model
+from common import HEADER, OUT, measure_median, read_model, row, scale, setup, write_model
 from fair import CHECK, direct
 
-CONFIGS = [(2, 60), (3, 25), (4, 12)]   # (trains, segments)
+CONFIGS = [(3, 25)]   # (trains, segments)
+REPEATS = 5
+ENCODINGS = ["none", "check", "at", "violation"]
 
 FORMULAS = {
     "none": None,
@@ -32,6 +32,7 @@ FORMULAS = {
 
 
 def encode(text, encoding):
+    """Replace the check branch of the direct model by the given encoding."""
     if encoding == "check":
         return text
     if encoding == "violation":
@@ -42,37 +43,19 @@ def encode(text, encoding):
     return direct(text, encoding)
 
 
-def search(base):
-    """Look for the violation action during state-space generation."""
-    res = {}
-    res["lin"], _ = run(["mcrl22lps", "-q", base + ".mcrl2", base + ".lps"])
-    _, info = run(["lpsinfo", base + ".lps"])
-    res["summands"] = int(re.search(r"action summands\s*:\s*(\d+)", info).group(1))
-    res["lts"], out = run(["lps2lts", "-v", "--action=violation", base + ".lps"])
-    states, trans = re.findall(r"(\d+) states and (\d+) transitions", out)[-1]
-    res["states"], res["trans"] = int(states), int(trans)
-    res["pbes"] = res["solve"] = None
-    found = len(re.findall(r"Action 'violation' found", out))
-    res["result"] = f"violation found in {found} states" if found else "no violation"
-    return res
-
-
 def main():
     setup()
     write_model(FORMULAS["violation"], "[true*][violation]false\n")
     print(HEADER, flush=True)
-    for k in ["controlled", "uncontrolled"]:
-        for n, m in CONFIGS:
-            src = scale(read_model(f"{k.capitalize()}_trains_instance"), n, m)
-            for encoding in ["none", "check", "at", "violation"]:
-                base = os.path.join(OUT, f"direct_{k}_{encoding}_{n}_{m}")
-                try:
-                    write_model(base + ".mcrl2", encode(src, encoding))
-                    print(row(k, n, m, encoding, measure(base, FORMULAS[encoding])), flush=True)
-                    if encoding == "violation":
-                        print(row(k, n, m, "violation/a", search(base)), flush=True)
-                except Exception as e:
-                    print(f"{k:<13}{n:>2}{m:>5} {encoding:<20} FAILED: {str(e)[:300]}", flush=True)
+    for n, m in CONFIGS:
+        src = scale(read_model("Controlled_trains_instance"), n, m)
+        for encoding in ENCODINGS:
+            base = os.path.join(OUT, f"direct_controlled_{encoding}_{n}_{m}")
+            try:
+                write_model(base + ".mcrl2", encode(src, encoding))
+                print(row("controlled", n, m, encoding, measure_median(base, FORMULAS[encoding], REPEATS)), flush=True)
+            except Exception as e:
+                print(f"{'controlled':<13}{n:>2}{m:>5} {encoding:<20} FAILED: {str(e)[:300]}", flush=True)
 
 
 if __name__ == "__main__":

@@ -74,9 +74,10 @@ All on the controlled instance, with short listings from
 - 4.3 Transition rules: quantified rule → `sum t: TrainId`, guard → condition,
   update → function update `position[t -> ...]`, `[=]` → `+`. The quantified
   control guard copied as `forall`.
-- 4.4 Subtypes: no check in mCRL2. The three options and why we choose to leave
-  the check to RSL* (confidence conditions). Mention the extra start state
-  that a check on `init` gives. Source: "Keeping variables inside a subtype"
+- 4.4 Subtypes: `isSegmentId` on every update, initial values assumed in
+  range (checkable at translation time). Finite state space, same semantics
+  as nuXmv `INVAR`; moves out of the subtype are blocked silently. Mention the
+  extra start state that a check on `init` gives. Source: "Keeping variables inside a subtype"
   and "Initial values outside the subtype" in `translation.md`.
 - 4.5 The LTL assertion: Boolean function plus check branch, and the formula
   `[true*][check_one_train_per_segment(false)]false`. Refer forward to
@@ -157,20 +158,18 @@ files `idiomatic_*.mcrl2`.
   mCRL2 version and the machine.
 - Fairness: both models must use the same property encoding. With the same
   encoding the state spaces are identical.
-- **Main table:** direct against idiomatic with the same encoding (`at`),
-  uncontrolled and controlled, 2×60 and 3×25: states, transitions, summands,
-  and `lps2lts` and `pbessolve` times. Source: `benchmark/fair.py`.
-- **Small table:** direct (function), unfolded direct (`Int`) and idiomatic
-  for 2×60. It shows that the uncontrolled gain comes from the state
-  representation, not the style.
+- **Benchmark** (`benchmark/fair.py`): 2 trains, 10, 20 and 40 segments,
+  uncontrolled and controlled; direct (function), unfolded direct (`Int`) and
+  idiomatic, all with `at`; median of 3 runs. One table per instance: states,
+  transitions, summands, and `lps2lts` and `pbessolve` times.
 - Explanation:
-  - Controlled idiomatic is 16–70 times slower: the summand explosion in
-    linearisation (14160 summands against 2).
-  - Uncontrolled idiomatic is faster, because of `Int` parameters instead of a
-    function.
-  - The property encoding is not what matters.
-- Threats to validity: single runs, default tool options, small models, one
-  machine.
+  - Controlled idiomatic: the summands roughly quadruple when the number of
+    segments doubles (362, 1522, 6242, against 3); about 65 times slower at
+    40 segments.
+  - Uncontrolled idiomatic is slightly faster, and so is the unfolded direct
+    translation: the gain comes from `Int` parameters instead of a function.
+- Threats to validity: small models (start-up dominates below about 0.2 s),
+  default tool options, one machine.
 
 The first experiment (`benchmark/solutions.py`, three solutions) is not
 needed in the report: the fair comparison answers the question. It can go in
@@ -183,7 +182,7 @@ Source: `comparisons.md`.
 A list, each with one or two sentences and a reference to `translation.md`:
 
 - Schemes have no counterpart.
-- Subtypes are not checked, and initial values outside the subtype
+- Subtypes are checked on updates only; initial values outside the subtype
   (section 4.4).
 - Initial constraints that do not fix every variable.
 - Values that are not fixed by an axiom.
@@ -217,15 +216,11 @@ repository.
 
 ## Results to produce before writing
 
-1. **Rerun the benchmarks with repetitions** (for example the median of 5
-   runs) for the two tables in section 7 and the table in section 5. The
-   current numbers are single runs.
+1. (done) Benchmarks with repetitions: section 5 uses
+   `benchmark/direct_encodings.py` (3×25, median of 5), section 7 uses
+   `benchmark/fair.py` (2×10, 2×20, 2×40, median of 3).
 2. Write down the mCRL2 version (202607.0) and the machine for the setup.
-3. Copy the current model files to `report/examples/`. The copies there are
-   from before the subtype change: they still contain `isSegmentId`, and the
-   idiomatic files are missing. The LaTeX draft (sections 4, 5, 6 and 8) also
-   still describes the `isSegmentId` check, so those parts must be rewritten
-   for the "no check" decision.
+3. (done) Copy the current model files to `report/examples/`.
 
 ## Order of work
 
