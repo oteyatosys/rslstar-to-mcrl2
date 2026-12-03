@@ -1,93 +1,54 @@
-% MISSING! There is no direct equivalent of the RSL* scheme declaration in mCRL2.
-% We use the scheme name as the file name; see ../rsl/Controlled_trains_instance.rsl.
+% Translation of ../rsl/Controlled_trains_instance.rsl (see ../translation.md)
 
+% Types
 sort TrainId = struct t1 | t2;
+sort SegmentId = Int;   % subtype 1..5 not enforced
 
-% MISSING! There is no direct equivalent of the RSL* bounded integer subtype in mCRL2.
-% SegmentId is just an alias for Int, so mCRL2 does not check the bounds.
-% We add no check for them: the initial positions are within min and max, and
-% the guard of each rule already keeps the new position within them.
-% See the open question "Initial values outside the subtype" in ../translation.md.
-
-sort SegmentId = Int;
-
-% Value definitions
+% Values
 map _max, _min: Int;
-
-% The value for min is set to 1 as part of its definition in RSL*.
 eqn _min = 1;
 
-% In this case the axiom fixes max at 5, so we can translate it as an equation.
+% Axiom
 eqn _max = 5;
 
-
-% In the transition_system we encounter the generic variable position,
-% which gives a segment for each train.
-% The variable must be part of the state, so we make the transition system
-% a process in mCRL2 and put position in as a process parameter.
+% State: array variable position[t : TrainId]
 sort Positions = TrainId -> SegmentId;
 
-
-% In this case the initial constraints fix the position of every train,
-% so we can define the starting positions as follows. mCRL2 does not allow
-% a constant with the same name as a variable, so we use the RSL* variable
-% name with the prefix init_.
+% Initial constraint
 map init_position: Positions;
 eqn init_position(t1) = 1;
     init_position(t2) = 4;
 
 init controlled_trains(init_position);
 
-
-% For each named guarded command we can declare an action.
-% We can optionally include the train ID to identify which train moves.
-% This will make it easier to see which train moves when debugging.
-
+% Rule names
 act MOVE_RIGHT, MOVE_LEFT: TrainId;
 
-
-% For verification purposes we can implement the RSL* expression inside G(...)
-% as a function that returns Bool.
+% LTL assertion: G(one_train_per_segment)
 map one_train_per_segment: Positions -> Bool;
 var position: Positions;
 eqn one_train_per_segment(position) =
       forall tr1,tr2: TrainId.
         (tr1 != tr2 => position(tr1) != position(tr2));
 
-% We make an action to report the result of that function for verification.
 act check_one_train_per_segment: Bool;
-% We add an observation branch to the process below. It offers this action
-% with the current result and leaves the positions unchanged.
-% We can then put the following mu-calculus formula in a separate .mcf file:
-%   [true*][check_one_train_per_segment(false)]false
-% This asserts that no reachable state, including the initial state,
-% can report false.
 
-
-% We can use the name of the transition system as the process name
-% and its state variables as process parameters.
+% Transition system
 proc controlled_trains(position: Positions) =
-
-    % Nondeterministic choice between branches is expressed as '+'.
-    % 'sum t: TrainId.' is a quantified choice over all trains.
-    % The guard determines whether the chosen train can make the move.
+    % [MOVE_RIGHT] for each train: bound check and destination free
     (sum t: TrainId.
-        % The source guard checks the boundary and that every other train
-        % is clear of the destination.
         ((position(t) < _max) &&
          (forall tr2: TrainId. (tr2 != t => position(tr2) != position(t) + 1))) ->
             MOVE_RIGHT(t) .
-            % We continue with the position of train t increased by 1.
-            % This is done with a function update: position[t -> position(t) + 1].
-            % All other trains keep their previous positions.
             controlled_trains(position[t -> position(t) + 1]))
     +
+    % [MOVE_LEFT] for each train: bound check and destination free
     (sum t: TrainId.
         ((position(t) > _min) &&
          (forall tr2: TrainId. (tr2 != t => position(tr2) != position(t) - 1))) ->
             MOVE_LEFT(t) .
             controlled_trains(position[t -> position(t) - 1]))
-
     +
+    % Observation for the LTL assertion
     check_one_train_per_segment(one_train_per_segment(position)) .
         controlled_trains(position);

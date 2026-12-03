@@ -1,48 +1,25 @@
-% MISSING! There is no direct equivalent of the RSL* scheme declaration in mCRL2.
-% We use the scheme name as the file name; see ../rsl/Uncontrolled_trains_instance_unfolded.rsl.
+% Translation of ../rsl/Uncontrolled_trains_instance_unfolded.rsl (see ../translation.md)
 
+% Types
 sort TrainId = struct t1 | t2;
+sort SegmentId = Int;   % subtype 1..5 not enforced
 
-% MISSING! There is no direct equivalent of the RSL* bounded integer subtype in mCRL2.
-% SegmentId is just an alias for Int, so mCRL2 does not check the bounds.
-% We add no check for them: the initial positions are within min and max, and
-% the guard of each rule already keeps the new position within them.
-% See the open question "Initial values outside the subtype" in ../translation.md.
-
-sort SegmentId = Int;
-
-% Value definitions
-% min and max are built-in functions in mCRL2, so we add an underscore to the names.
+% Values
 map _min, _max: Int;
-
-% Both values are set as part of their definitions in RSL*.
 eqn _min = 1;
     _max = 5;
 
-
-% The transition_system has one variable for each train: position_t1 and position_t2.
-% The variables must be part of the state, so we make the transition system
-% a process in mCRL2 and put each variable in as a process parameter.
-
-% The initial constraints fix both variables, so we give each start value
-% a name and pass the names to the process. mCRL2 does not allow a constant
-% with the same name as a variable, so we use the RSL* variable name
-% with the prefix init_.
+% Initial constraint
 map init_position_t1, init_position_t2: SegmentId;
 eqn init_position_t1 = 1;
     init_position_t2 = 4;
 
 init uncontrolled_trains(init_position_t1, init_position_t2);
 
-
-% For each named guarded command we declare an action with the same name.
-% The rule names already include the train, so the actions need no parameter.
+% Rule names
 act MOVE_RIGHT_t1, MOVE_RIGHT_t2, MOVE_LEFT_t1, MOVE_LEFT_t2;
 
-
-% For verification purposes we implement the RSL* expression inside G(...)
-% as a function that returns Bool.
-% We keep all four implications as they are written in the RSL* text.
+% LTL assertion: G(one_train_per_segment), kept as unfolded
 map one_train_per_segment: SegmentId # SegmentId -> Bool;
 var position_t1,position_t2: SegmentId;
 eqn one_train_per_segment(position_t1,position_t2) =
@@ -51,26 +28,10 @@ eqn one_train_per_segment(position_t1,position_t2) =
       ((t2 != t1) => (position_t2 != position_t1)) &&
       ((t2 != t2) => (position_t2 != position_t2));
 
-% We make an action to report the result of that function for verification.
 act check_one_train_per_segment: Bool;
-% We add an observation branch to the process below. It offers this action
-% with the current result and leaves the positions unchanged.
-% We can then put the following mu-calculus formula in a separate .mcf file:
-%   [true*][check_one_train_per_segment(false)]false
-% This asserts that no reachable state, including the initial state,
-% can report false.
 
-
-% We use the name of the transition system as the process name
-% and its state variables as process parameters.
+% Transition system
 proc uncontrolled_trains(position_t1,position_t2: SegmentId) =
-
-    % Nondeterministic choice between rules is expressed as '+'.
-    % Each rule becomes one branch: the guard is the condition and the rule name
-    % is the action. The recursive call gives the new value for the variable
-    % that the rule updates and passes the current value of the other variable.
-    % The condition is the guard of the RSL* rule. It also keeps the new value
-    % within min and max.
     (position_t1 < _max) ->
       MOVE_RIGHT_t1 . uncontrolled_trains(position_t1 + 1, position_t2)
   +
@@ -83,5 +44,6 @@ proc uncontrolled_trains(position_t1,position_t2: SegmentId) =
     (position_t2 > _min) ->
       MOVE_LEFT_t2 . uncontrolled_trains(position_t1, position_t2 - 1)
   +
+    % Observation for the LTL assertion
     check_one_train_per_segment(one_train_per_segment(position_t1, position_t2)) .
       uncontrolled_trains(position_t1, position_t2);
