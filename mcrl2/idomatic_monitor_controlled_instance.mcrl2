@@ -1,0 +1,83 @@
+% Idiomatic translation of ../rsl/Controlled_trains_instance.rsl with a monitor process (see ../translation.md)
+
+% Types
+sort TrainId = struct t1 | t2;
+sort SegmentId = Int;   % subtype 1..5 not enforced
+sort Positions = TrainId -> SegmentId;
+sort Occupancy = struct free | occupied(train: TrainId);
+
+% Values
+map _min, _max: Int;
+eqn _min = 1;
+    _max = 5;
+
+% Initial constraint
+map init_position: Positions;
+eqn init_position(t1) = 1;
+    init_position(t2) = 4;
+
+% Initial occupancy of each segment, derived from init_position
+map init_occupancy: SegmentId -> Occupancy;
+var s: SegmentId;
+eqn init_occupancy(s) =
+      if(init_position(t1) == s, occupied(t1),
+      if(init_position(t2) == s, occupied(t2),
+         free));
+
+% Rule names
+act MOVE_RIGHT, MOVE_LEFT: TrainId;
+
+% LTL assertion: G(one_train_per_segment)
+map one_train_per_segment: Positions -> Bool;
+var position: Positions;
+eqn one_train_per_segment(position) =
+      forall tr1,tr2: TrainId.
+        (tr1 != tr2 => position(tr1) != position(tr2));
+
+act check_one_train_per_segment: Bool;
+
+% Claiming and releasing a segment
+act claim, release,                 % train side
+    accept, yield,                  % segment side
+    claimed, released: TrainId # SegmentId;   % synchronised (hidden)
+
+% Reporting a move to the monitor
+act right, left,                    % train side
+    m_right, m_left,                % monitor side
+    moved_right, moved_left: TrainId;   % synchronised (hidden)
+
+% One train: moves by releasing its segment and claiming the next
+proc Train(t: TrainId, p: SegmentId) =
+     (p < _max) -> MOVE_RIGHT(t) | release(t, p) | claim(t, p + 1) | right(t) . Train(t, p + 1)
+   + (p > _min) -> MOVE_LEFT(t)  | release(t, p) | claim(t, p - 1) | left(t)  . Train(t, p - 1);
+
+% One segment: accepts a train when free, released only by its own train
+proc Segment(s: SegmentId, o: Occupancy) =
+     (o == free) -> sum t: TrainId. accept(t, s) . Segment(s, occupied(t))
+   + (o != free) -> yield(train(o), s) . Segment(s, free);
+
+% Monitor: copy of all positions, used only for the LTL assertion
+proc Monitor(position: Positions) =
+     sum t: TrainId. m_right(t) . Monitor(position[t -> position(t) + 1])
+   + sum t: TrainId. m_left(t)  . Monitor(position[t -> position(t) - 1])
+   + check_one_train_per_segment(one_train_per_segment(position)) . Monitor(position);
+
+% System: trains, segments and monitor in parallel, only complete moves allowed
+init
+  hide({claimed, released, moved_right, moved_left},
+    allow({MOVE_RIGHT | released | claimed | moved_right,
+           MOVE_LEFT  | released | claimed | moved_left,
+           check_one_train_per_segment},
+      comm({claim   | accept  -> claimed,
+            release | yield   -> released,
+            right   | m_right -> moved_right,
+            left    | m_left  -> moved_left},
+          Train(t1, init_position(t1))
+       || Train(t2, init_position(t2))
+       || Segment(1, init_occupancy(1))
+       || Segment(2, init_occupancy(2))
+       || Segment(3, init_occupancy(3))
+       || Segment(4, init_occupancy(4))
+       || Segment(5, init_occupancy(5))
+       || Monitor(init_position)
+      )));

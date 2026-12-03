@@ -1,0 +1,57 @@
+% Idiomatic translation of ../rsl/Uncontrolled_trains_instance.rsl with a monitor process (see ../translation.md)
+
+% Types
+sort TrainId = struct t1 | t2;
+sort SegmentId = Int;   % subtype 1..5 not enforced
+sort Positions = TrainId -> SegmentId;
+
+% Values
+map _min, _max: Int;
+eqn _min = 1;
+    _max = 5;
+
+% Initial constraint
+map init_position: Positions;
+eqn init_position(t1) = 1;
+    init_position(t2) = 4;
+
+% Rule names
+act MOVE_RIGHT, MOVE_LEFT: TrainId;
+
+% LTL assertion: G(one_train_per_segment)
+map one_train_per_segment: Positions -> Bool;
+var position: Positions;
+eqn one_train_per_segment(position) =
+      forall tr1,tr2: TrainId.
+        (tr1 != tr2 => position(tr1) != position(tr2));
+
+act check_one_train_per_segment: Bool;
+
+% Reporting a move to the monitor
+act right, left,                    % train side
+    m_right, m_left,                % monitor side
+    moved_right, moved_left: TrainId;   % synchronised (hidden)
+
+% One train with its own position
+proc Train(t: TrainId, p: SegmentId) =
+     (p < _max) -> MOVE_RIGHT(t) | right(t) . Train(t, p + 1)
+   + (p > _min) -> MOVE_LEFT(t)  | left(t)  . Train(t, p - 1);
+
+% Monitor: copy of all positions, used only for the LTL assertion
+proc Monitor(position: Positions) =
+     sum t: TrainId. m_right(t) . Monitor(position[t -> position(t) + 1])
+   + sum t: TrainId. m_left(t)  . Monitor(position[t -> position(t) - 1])
+   + check_one_train_per_segment(one_train_per_segment(position)) . Monitor(position);
+
+% System: trains and monitor in parallel, one move per step
+init
+  hide({moved_right, moved_left},
+    allow({MOVE_RIGHT | moved_right,
+           MOVE_LEFT  | moved_left,
+           check_one_train_per_segment},
+      comm({right | m_right -> moved_right,
+            left  | m_left  -> moved_left},
+          Train(t1, init_position(t1))
+       || Train(t2, init_position(t2))
+       || Monitor(init_position)
+      )));
