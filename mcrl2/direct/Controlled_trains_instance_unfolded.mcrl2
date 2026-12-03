@@ -1,4 +1,4 @@
-% Translation of ../rsl/Controlled_trains_instance_unfolded.rsl (see ../translation.md)
+% Translation of ../../rsl/Controlled_trains_instance_unfolded.rsl (see ../../translation.md)
 
 % Types
 sort TrainId = struct t1 | t2;

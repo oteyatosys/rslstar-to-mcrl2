@@ -10,9 +10,9 @@ from common import HEADER, OUT, measure, read_model, row, scale, setup, write_mo
 CONFIGS = [(2, 100), (3, 25), (4, 10)]   # (trains, segments)
 
 SOLUTIONS = [  # (name, model file, formula)
-    ("direct + check",      "{K}_trains_instance",           "one_train_per_segment.mcf"),
-    ("idiomatic + at",      "idiomatic_{k}_instance",         "idiomatic_one_train_per_segment.mcf"),
-    ("idiomatic + monitor", "idiomatic_monitor_{k}_instance", "one_train_per_segment.mcf"),
+    ("direct + check",      "{K}_trains_instance",           "one_train_per_segment_check.mcf"),
+    ("idiomatic + at",      "idiomatic_at_{k}_instance",         "one_train_per_segment_at.mcf"),
+    ("idiomatic + monitor", "idiomatic_monitor_{k}_instance", "one_train_per_segment_check.mcf"),
 ]
 
 

@@ -2,7 +2,7 @@
 property encoding on both sides (see comparisons.md):
 
   at    both report positions with at(t, p) and use
-        idiomatic_one_train_per_segment.mcf;
+        one_train_per_segment_at.mcf;
   none  no observation at all, so only linearisation and state-space
         generation are timed.
 
@@ -46,10 +46,10 @@ def main():
     for k in ["uncontrolled", "controlled"]:
         for n, m in CONFIGS:
             for encoding in ["at", "none"]:
-                formula = "idiomatic_one_train_per_segment.mcf" if encoding == "at" else None
+                formula = "one_train_per_segment_at.mcf" if encoding == "at" else None
                 for style, model, transform in [
                         ("direct", f"{k.capitalize()}_trains_instance", direct),
-                        ("idiomatic", f"idiomatic_{k}_instance", idiomatic)]:
+                        ("idiomatic", f"idiomatic_at_{k}_instance", idiomatic)]:
                     name = f"{style} + {encoding}"
                     base = os.path.join(OUT, f"fair_{style}_{k}_{encoding}_{n}_{m}")
                     try:
@@ -65,7 +65,7 @@ def main():
                 name = "unfolded + check"
                 try:
                     write_model(base + ".mcrl2", read_model(model).replace("_max = 5;", f"_max = {m};"))
-                    print(row(k, n, m, name, measure(base, "one_train_per_segment.mcf")), flush=True)
+                    print(row(k, n, m, name, measure(base, "one_train_per_segment_check.mcf")), flush=True)
                 except Exception as e:
                     print(f"{k:<13}{n:>2}{m:>5} {name:<20} FAILED: {str(e)[:300]}", flush=True)
 

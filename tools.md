@@ -33,7 +33,7 @@ another, so the tools can be chained.
 | `ltscompare` | Checks whether two LTSs are equivalent, for example under strong bisimulation (`-ebisim`). | `ltscompare -ebisim a.aut b.aut` |
 
 `run.sh` chains these tools to check the property in
-`mcrl2/one_train_per_segment.mcf` and to compare the translations.
+`mcrl2/properties/one_train_per_segment_check.mcf` and to compare the translations.
 
 ## Other useful tools
 

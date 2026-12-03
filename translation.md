@@ -166,7 +166,7 @@ Option 1 cannot be used in the idiomatic models, but option 2 can be used in
 the direct ones by replacing the check branch with
 `sum t: TrainId. at(t, position(t)) . P(position)`. We tested this: the
 direct models then give the same verdicts with
-`idiomatic_one_train_per_segment.mcf`, and exactly the same state spaces as
+`one_train_per_segment_at.mcf`, and exactly the same state spaces as
 the idiomatic models (25 states and 130 transitions, and 10 states and 44
 transitions). With the check branch they have 105 and 34 transitions. The
 moves are the same in both (80 and 24). The difference comes from the
@@ -201,8 +201,8 @@ and so on.
 
 The translations above mirror the RSL* transition system: one process whose
 parameters are the global state, with guards that read the whole state. The
-files `idiomatic_uncontrolled_instance.mcrl2` and
-`idiomatic_controlled_instance.mcrl2` use the usual mCRL2 style instead:
+files `idiomatic_at_uncontrolled_instance.mcrl2` and
+`idiomatic_at_controlled_instance.mcrl2` use the usual mCRL2 style instead:
 
 - every train, and in the controlled case every segment, is its own process
   with local state;
@@ -223,7 +223,7 @@ particular guard means.
 | `tr2 ~= t => position[.tr2.] ~= p + 1`      | (controlled) segment `p + 1` must accept the train, and it only does so when it is free |
 | `([=] t : TrainId :- ...)`                  | one `Train` process per train, in `\|\|`                           |
 | `init_constraint`                           | `init_position`, used in `init`                                    |
-| `G(all tr1, tr2 :- ...)`                    | the `at(t, p)` actions and the formula in `idiomatic_one_train_per_segment.mcf` |
+| `G(all tr1, tr2 :- ...)`                    | the `at(t, p)` actions and the formula in `one_train_per_segment_at.mcf` |
 
 ### Uncontrolled
 

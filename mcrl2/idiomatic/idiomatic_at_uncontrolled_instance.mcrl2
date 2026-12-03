@@ -1,4 +1,4 @@
-% Idiomatic translation of ../rsl/Uncontrolled_trains_instance.rsl (see ../translation.md)
+% Idiomatic translation of ../../rsl/Uncontrolled_trains_instance.rsl (see ../../translation.md)
 
 % Types
 sort TrainId = struct t1 | t2;

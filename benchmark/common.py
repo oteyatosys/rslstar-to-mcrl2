@@ -22,9 +22,18 @@ def setup():
     os.makedirs(OUT, exist_ok=True)
 
 
+MODEL_DIRS = ["direct", "idiomatic"]
+PROPERTIES = os.path.join(SRC, "properties")
+
+
 def read_model(name):
-    with open(os.path.join(SRC, name + ".mcrl2")) as f:
-        return f.read()
+    """Read a model from one of the model folders, by file name."""
+    for d in MODEL_DIRS:
+        path = os.path.join(SRC, d, name + ".mcrl2")
+        if os.path.exists(path):
+            with open(path) as f:
+                return f.read()
+    raise FileNotFoundError(f"{name}.mcrl2 not found in " + ", ".join(MODEL_DIRS))
 
 
 def write_model(path, text):
@@ -91,7 +100,7 @@ def measure(base, formula):
     res["pbes"] = res["solve"] = None
     res["result"] = "-"
     if formula:
-        res["pbes"], _ = run(["lps2pbes", "-f", os.path.join(SRC, formula), base + ".lps", base + ".pbes"])
+        res["pbes"], _ = run(["lps2pbes", "-f", os.path.join(PROPERTIES, formula), base + ".lps", base + ".pbes"])
         res["solve"], out = run(["pbessolve", base + ".pbes"])
         res["result"] = out.strip()
     return res

@@ -65,7 +65,7 @@ Source: `report/sources/3_running_example.tex`.
 ### 4. Direct translation (≈ 3 pages)
 
 All on the controlled instance, with short listings from
-`mcrl2/Controlled_trains_instance.mcrl2`.
+`mcrl2/direct/Controlled_trains_instance.mcrl2`.
 
 - 4.1 Scheme, types and values: schemes have no counterpart, variant type →
   `struct`, subtype → `Int`, `_min` and `_max`, the axiom as an equation.
