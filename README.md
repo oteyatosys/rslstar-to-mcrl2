@@ -67,6 +67,7 @@ They scale the models to more trains and segments and write them to
 ```sh
 python3 benchmark/solutions.py   # the three solutions, about 10 minutes
 python3 benchmark/fair.py        # direct vs idiomatic, same encoding, about 2 minutes
+python3 benchmark/direct_encodings.py   # property encodings on the direct model, under a minute
 ```
 
 The sizes are set in `CONFIGS` at the top of each script.

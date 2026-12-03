@@ -201,8 +201,9 @@ small to measure. For the comparison we scale each model to `n` trains and
 `m` segments: we extend `TrainId`, set `_max = m`, place train `i` on segment
 `2i - 1`, and add the extra `Train` and `Segment` processes to `init`. The
 formulas need no change. The scaling and timing are done by
-`benchmark/solutions.py` (this section) and `benchmark/fair.py` (the fair
-comparison below). Both write their models to `out/benchmark/`. We measure each
+`benchmark/solutions.py` (this section), `benchmark/fair.py` (the fair
+comparison below) and `benchmark/direct_encodings.py` (the encodings on the
+direct translation). They write their models to `out/benchmark/`. We measure each
 step of the tool chain:
 
 ```
@@ -352,6 +353,98 @@ encoding can be made equal on both sides. But it is not a better model for the
 mCRL2 tools here. When the components interact, as the trains and segments do
 in the controlled specification, the size of the linear process dominates the
 running time.
+
+## Property encodings on the direct translation
+
+The direct (folded) translation has the whole state in one process, so all
+the property encodings from "Alternative ways to check `G p`" in
+[translation.md](translation.md) can be used there. We compare them on
+`Controlled_trains_instance.mcrl2`, where the property holds. The
+uncontrolled model, where it fails, is a contrast. The script is
+`benchmark/direct_encodings.py`.
+
+| Encoding    | Change to the check branch                                         | Check |
+|-------------|--------------------------------------------------------------------|-------|
+| none        | replaced by `delta` (baseline)                                     | state space only |
+| check       | unchanged: `check_one_train_per_segment(one_train_per_segment(position))` | `[true*][check_one_train_per_segment(false)]false` |
+| at          | `sum t: TrainId. at(t, position(t))`                               | `idomatic_one_train_per_segment.mcf` |
+| violation   | `!one_train_per_segment(position) -> violation`                    | `[true*][violation]false` |
+| violation/a | the same model as violation                                        | `lps2lts --action=violation`, no PBES |
+
+A monitor is left out: in the direct translation it would only copy the
+state that the process already has.
+
+Controlled model (the property holds):
+
+| n | m  | Encoding    | Transitions | lin  | lts  | pbes | solve | Result       |
+|---|----|-------------|------------:|-----:|-----:|-----:|------:|--------------|
+| 2 | 60 | none        | 6844        | 0.06 | 0.25 | -    | -     | -            |
+|   |    | check       | 8614        | 0.05 | 0.25 | 0.06 | 0.30  | true         |
+|   |    | at          | 10384       | 0.05 | 0.25 | 0.05 | 0.32  | true         |
+|   |    | violation   | 6844        | 0.05 | 0.25 | 0.05 | 0.30  | true         |
+|   |    | violation/a | 6844        | 0.06 | 0.25 | -    | -     | no violation |
+| 3 | 25 | none        | 12144       | 0.05 | 0.46 | -    | -     | -            |
+|   |    | check       | 14444       | 0.05 | 0.44 | 0.05 | 0.55  | true         |
+|   |    | at          | 19044       | 0.06 | 0.47 | 0.05 | 0.60  | true         |
+|   |    | violation   | 12144       | 0.05 | 0.49 | 0.05 | 0.61  | true         |
+|   |    | violation/a | 12144       | 0.05 | 0.50 | -    | -     | no violation |
+| 4 | 12 | none        | 2640        | 0.05 | 0.23 | -    | -     | -            |
+|   |    | check       | 3135        | 0.05 | 0.23 | 0.05 | 0.30  | true         |
+|   |    | at          | 4620        | 0.05 | 0.23 | 0.05 | 0.29  | true         |
+|   |    | violation   | 2640        | 0.05 | 0.27 | 0.05 | 0.32  | true         |
+|   |    | violation/a | 2640        | 0.06 | 0.26 | -    | -     | no violation |
+
+The number of states does not depend on the encoding: 1770, 2300 and 495.
+
+Uncontrolled model (the property fails):
+
+| n | m  | Encoding    | Transitions | lts  | solve | Result                        |
+|---|----|-------------|------------:|-----:|------:|-------------------------------|
+| 2 | 60 | none        | 14160       | 0.24 | -     | -                             |
+|   |    | check       | 17760       | 0.24 | 0.15  | false                         |
+|   |    | at          | 21360       | 0.25 | 0.15  | false                         |
+|   |    | violation   | 14220       | 0.27 | 0.14  | false                         |
+|   |    | violation/a | 14220       | 0.27 | -     | violation found in 60 states  |
+| 3 | 25 | none        | 90000       | 1.08 | -     | -                             |
+|   |    | check       | 105625      | 1.06 | 0.15  | false                         |
+|   |    | at          | 136875      | 1.04 | 0.16  | false                         |
+|   |    | violation   | 91825       | 1.37 | 0.16  | false                         |
+|   |    | violation/a | 91825       | 1.42 | -     | violation found in 1825 states |
+| 4 | 12 | none        | 152064      | 2.04 | -     | -                             |
+|   |    | check       | 172800      | 2.09 | 0.17  | false                         |
+|   |    | at          | 235008      | 2.06 | 0.20  | false                         |
+|   |    | violation   | 160920      | 2.96 | 0.17  | false                         |
+|   |    | violation/a | 160920      | 3.09 | -     | violation found in 8856 states |
+
+The uncontrolled state spaces have 3600, 15625 and 20736 states. `lin` and
+`pbes` take about 0.05 s in every run.
+
+### Conclusion
+
+- **On the direct translation the choice of encoding hardly matters.** `at`
+  has up to 75% more transitions than the baseline, but state-space generation
+  takes the same time. Most of the time goes into the work done in every state,
+  such as rewriting the function-valued state, not into the extra
+  transitions. The solve times differ by less than 0.05 s.
+- **Skipping the PBES saves little.** For the controlled model,
+  `lps2lts --action=violation` gives the verdict in about 0.3 s, against about
+  0.4 s for `mcrl22lps`, `lps2pbes` and `pbessolve`. Its advantage is that it
+  can give a trace to a violation (`--trace`) and needs no formula.
+- **The quantified `at` formula does not slow down the PBES** as the number of
+  trains grows: with 4 trains it is solved as fast as the check formula.
+- **When the property fails, `pbessolve` is fast for every encoding** (about
+  0.15 s), probably because it stops at the first counterexample.
+  `lps2lts --action` does not stop: it explores the whole state space and
+  reports every violation.
+- **The violation encoding made state-space generation 30–45% slower in the
+  uncontrolled model** (2.96 s against 2.09 s with 4 trains). Its guard is
+  evaluated in every state and fires in many of them (8856 of 20736). We have
+  not isolated the cause.
+
+We keep the check branch for the direct translation. It costs the same as the
+alternatives, it is mechanical, and the idiomatic monitor can use the same
+formula. The violation encoding with `lps2lts --action=violation --trace` is
+the quickest way to get a counterexample trace.
 
 ## Open points
 
