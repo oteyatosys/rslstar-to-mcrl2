@@ -105,8 +105,8 @@ plus the 2 bisimulation checks).
   state that synchronise on actions.
 - 5.1 Uncontrolled: one `Train` process per train, `||`, and why `allow` is
   needed (one rule per step, no multi-actions). Short.
-- 5.2 Controlled: `Segment` processes with `Occupancy`, a move as the
-  multi-action `MOVE_RIGHT(t) | release(t, p) | claim(t, p + 1)`, and
+- 5.2 Controlled: `Segment` processes with a Boolean `free`, a move as the
+  multi-action `MOVE_RIGHT(t) | release(p) | claim(p + 1)`, and
   `comm`, `allow` and `hide`. The RSL* guard over all other trains becomes
   "the destination segment accepts the train". Listing of `Train`, `Segment`
   and `init`.
@@ -164,7 +164,7 @@ Sources: "LTL assertions" and "Alternative ways to check `G p`" in
   transitions, summands, and `lps2lts` and `pbessolve` times.
 - Explanation:
   - Controlled idiomatic: the summands roughly quadruple when the number of
-    segments doubles (362, 1522, 6242, against 3); about 65 times slower at
+    segments doubles (362, 1522, 6242, against 3); about 60 times slower at
     40 segments.
   - Uncontrolled idiomatic is slightly faster, and so is the unfolded direct
     translation: the gain comes from `Int` parameters instead of a function.

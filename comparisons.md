@@ -89,23 +89,20 @@ guard (the bound check):
 
 ```
 proc Train(t: TrainId, p: SegmentId) =
-     (p < _max && isSegmentId(p + 1)) -> MOVE_RIGHT(t) | release(t, p) | claim(t, p + 1) . Train(t, p + 1)
-   + (p > _min && isSegmentId(p - 1)) -> MOVE_LEFT(t)  | release(t, p) | claim(t, p - 1) . Train(t, p - 1)
+     (p < _max && isSegmentId(p + 1)) -> MOVE_RIGHT(t) | release(p) | claim(p + 1) . Train(t, p + 1)
+   + (p > _min && isSegmentId(p - 1)) -> MOVE_LEFT(t)  | release(p) | claim(p - 1) . Train(t, p - 1)
    + at(t, p) . Train(t, p);
 ```
 
 In the uncontrolled model a move is just `MOVE_RIGHT(t) . Train(t, p + 1)`.
 In the controlled model the RSL* condition over all other trains is replaced
-by **one process per segment**, which knows whether it is free and which train
-is on it. A move releases the old segment and claims the new one in the same
+by **one process per segment**, which knows whether it is free. A move releases the old segment and claims the new one in the same
 multi-action, so it can only happen if the new segment is free:
 
 ```
-sort Occupancy = struct free | occupied(train: TrainId);
-
-proc Segment(s: SegmentId, o: Occupancy) =
-     (o == free) -> sum t: TrainId. accept(t, s) . Segment(s, occupied(t))
-   + (o != free) -> yield(train(o), s) . Segment(s, free);
+proc Segment(s: SegmentId, free: Bool) =
+     free  -> accept(s) . Segment(s, false)
+   + !free -> yield(s)  . Segment(s, true);
 ```
 
 The processes are put in parallel. `comm` matches the train side with the
@@ -122,9 +119,9 @@ init
             release | yield  -> released},
           Train(t1, init_position(t1))
        || Train(t2, init_position(t2))
-       || Segment(1, init_occupancy(1))
+       || Segment(1, init_free(1))
        || ...
-       || Segment(5, init_occupancy(5))
+       || Segment(5, init_free(5))
       )));
 ```
 
@@ -152,8 +149,8 @@ reports itself to the monitor with `right(t)` or `left(t)`:
 
 ```
 proc Train(t: TrainId, p: SegmentId) =
-     (p < _max && isSegmentId(p + 1)) -> MOVE_RIGHT(t) | release(t, p) | claim(t, p + 1) | right(t) . Train(t, p + 1)
-   + (p > _min && isSegmentId(p - 1)) -> MOVE_LEFT(t)  | release(t, p) | claim(t, p - 1) | left(t)  . Train(t, p - 1);
+     (p < _max && isSegmentId(p + 1)) -> MOVE_RIGHT(t) | release(p) | claim(p + 1) | right(t) . Train(t, p + 1)
+   + (p > _min && isSegmentId(p - 1)) -> MOVE_LEFT(t)  | release(p) | claim(p - 1) | left(t)  . Train(t, p - 1);
 ```
 
 The monitor follows the moves and updates its copy of the state. Because it
@@ -295,29 +292,29 @@ Controlled instance:
 
 | m  | States | Transitions | Model     | Summands | lin  | lts   | solve |
 |---:|-------:|------------:|-----------|---------:|-----:|------:|------:|
-| 10 | 45     | 234         | direct    | 3        | 0.06 | 0.14  | 0.14  |
+| 10 | 45     | 234         | direct    | 3        | 0.05 | 0.14  | 0.14  |
 |    |        |             | unfolded  | 5        | 0.05 | 0.13  | 0.14  |
-|    |        |             | idiomatic | 362      | 0.07 | 0.18  | 0.20  |
+|    |        |             | idiomatic | 362      | 0.06 | 0.18  | 0.19  |
 | 20 | 190    | 1064        | direct    | 3        | 0.05 | 0.15  | 0.16  |
-|    |        |             | unfolded  | 5        | 0.05 | 0.13  | 0.15  |
-|    |        |             | idiomatic | 1522     | 0.13 | 0.96  | 1.09  |
-| 40 | 780    | 4524        | direct    | 3        | 0.05 | 0.20  | 0.23  |
-|    |        |             | unfolded  | 5        | 0.05 | 0.15  | 0.26  |
-|    |        |             | idiomatic | 6242     | 0.37 | 13.46 | 15.43 |
+|    |        |             | unfolded  | 5        | 0.05 | 0.14  | 0.16  |
+|    |        |             | idiomatic | 1522     | 0.09 | 0.88  | 0.98  |
+| 40 | 780    | 4524        | direct    | 3        | 0.05 | 0.20  | 0.24  |
+|    |        |             | unfolded  | 5        | 0.05 | 0.14  | 0.26  |
+|    |        |             | idiomatic | 6242     | 0.22 | 12.68 | 14.36 |
 
 Uncontrolled instance:
 
-| m  | States | Transitions | Model     | Summands | lin  | lts  | solve |
-|---:|-------:|------------:|-----------|---------:|-----:|-----:|------:|
-| 10 | 100    | 560         | direct    | 3        | 0.05 | 0.14 | 0.14  |
-|    |        |             | unfolded  | 5        | 0.05 | 0.13 | 0.14  |
-|    |        |             | idiomatic | 6        | 0.05 | 0.13 | 0.14  |
-| 20 | 400    | 2320        | direct    | 3        | 0.05 | 0.16 | 0.14  |
-|    |        |             | unfolded  | 5        | 0.05 | 0.14 | 0.14  |
-|    |        |             | idiomatic | 6        | 0.05 | 0.14 | 0.14  |
-| 40 | 1600   | 9440        | direct    | 3        | 0.05 | 0.22 | 0.15  |
-|    |        |             | unfolded  | 5        | 0.05 | 0.15 | 0.15  |
-|    |        |             | idiomatic | 6        | 0.05 | 0.15 | 0.14  |
+| m  | States | Transitions | Model     | Summands | lin  | lts   | solve |
+|---:|-------:|------------:|-----------|---------:|-----:|------:|------:|
+| 10 | 100    | 560         | direct    | 3        | 0.05 | 0.14  | 0.14  |
+|    |        |             | unfolded  | 5        | 0.05 | 0.13  | 0.14  |
+|    |        |             | idiomatic | 6        | 0.05 | 0.13  | 0.14  |
+| 20 | 400    | 2320        | direct    | 3        | 0.05 | 0.15  | 0.14  |
+|    |        |             | unfolded  | 5        | 0.05 | 0.14  | 0.14  |
+|    |        |             | idiomatic | 6        | 0.05 | 0.14  | 0.14  |
+| 40 | 1600   | 9440        | direct    | 3        | 0.05 | 0.22  | 0.14  |
+|    |        |             | unfolded  | 5        | 0.04 | 0.16  | 0.15  |
+|    |        |             | idiomatic | 6        | 0.04 | 0.15  | 0.14  |
 
 Summands are the action summands of the linear process (`lpsinfo`).
 
@@ -329,10 +326,11 @@ Summands are the action summands of the linear process (`lpsinfo`).
   new segment can synchronise. Each time the number of segments doubles, the
   number of summands roughly quadruples (362, 1522, 6242), against 3 in the
   direct model. Both `lps2lts` and `pbessolve` try every summand in every
-  state, so at 40 segments the idiomatic model is about 65 times slower.
+  state, so at 40 segments the idiomatic model is about 60 times slower.
 - **Uncontrolled: the idiomatic model is slightly faster, but not because of
   the style.** At 40 segments the idiomatic and the unfolded direct model are
-  equally fast (0.15 s) and the folded direct model is slower (0.22 s). The
+  about equally fast (0.15 and 0.16 s) and the folded direct model is slower
+  (0.22 s). The
   gain comes from keeping the positions as plain `Int` parameters instead of
   a function `TrainId -> SegmentId` with function updates, and a direct
   translation can get that gain too. The effect is small at these sizes.

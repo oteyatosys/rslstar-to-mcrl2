@@ -4,7 +4,6 @@
 sort TrainId = struct t1 | t2;
 sort SegmentId = Int;   % subtype 1..5 checked on updates with isSegmentId
 sort Positions = TrainId -> SegmentId;
-sort Occupancy = struct free | occupied(train: TrainId);
 
 % Values
 map _min, _max: Int;
@@ -21,13 +20,10 @@ map init_position: Positions;
 eqn init_position(t1) = 1;
     init_position(t2) = 4;
 
-% Initial occupancy of each segment, derived from init_position
-map init_occupancy: SegmentId -> Occupancy;
+% Initially free segments, derived from init_position
+map init_free: SegmentId -> Bool;
 var s: SegmentId;
-eqn init_occupancy(s) =
-      if(init_position(t1) == s, occupied(t1),
-      if(init_position(t2) == s, occupied(t2),
-         free));
+eqn init_free(s) = forall t: TrainId. init_position(t) != s;
 
 % Rule names
 act MOVE_RIGHT, MOVE_LEFT: TrainId;
@@ -44,7 +40,7 @@ act check_one_train_per_segment: Bool;
 % Claiming and releasing a segment
 act claim, release,                 % train side
     accept, yield,                  % segment side
-    claimed, released: TrainId # SegmentId;   % synchronised (hidden)
+    claimed, released: SegmentId;   % synchronised (hidden)
 
 % Reporting a move to the monitor
 act right, left,                    % train side
@@ -53,13 +49,13 @@ act right, left,                    % train side
 
 % One train: moves by releasing its segment and claiming the next
 proc Train(t: TrainId, p: SegmentId) =
-     (p < _max && isSegmentId(p + 1)) -> MOVE_RIGHT(t) | release(t, p) | claim(t, p + 1) | right(t) . Train(t, p + 1)
-   + (p > _min && isSegmentId(p - 1)) -> MOVE_LEFT(t)  | release(t, p) | claim(t, p - 1) | left(t)  . Train(t, p - 1);
+     (p < _max && isSegmentId(p + 1)) -> MOVE_RIGHT(t) | release(p) | claim(p + 1) | right(t) . Train(t, p + 1)
+   + (p > _min && isSegmentId(p - 1)) -> MOVE_LEFT(t)  | release(p) | claim(p - 1) | left(t)  . Train(t, p - 1);
 
-% One segment: accepts a train when free, released only by its own train
-proc Segment(s: SegmentId, o: Occupancy) =
-     (o == free) -> sum t: TrainId. accept(t, s) . Segment(s, occupied(t))
-   + (o != free) -> yield(train(o), s) . Segment(s, free);
+% One segment: accepts a train when free, freed when the train leaves
+proc Segment(s: SegmentId, free: Bool) =
+     free  -> accept(s) . Segment(s, false)
+   + !free -> yield(s)  . Segment(s, true);
 
 % Monitor: copy of all positions, used only for the LTL assertion
 proc Monitor(position: Positions) =
@@ -79,10 +75,10 @@ init
             left    | m_left  -> moved_left},
           Train(t1, init_position(t1))
        || Train(t2, init_position(t2))
-       || Segment(1, init_occupancy(1))
-       || Segment(2, init_occupancy(2))
-       || Segment(3, init_occupancy(3))
-       || Segment(4, init_occupancy(4))
-       || Segment(5, init_occupancy(5))
+       || Segment(1, init_free(1))
+       || Segment(2, init_free(2))
+       || Segment(3, init_free(3))
+       || Segment(4, init_free(4))
+       || Segment(5, init_free(5))
        || Monitor(init_position)
       )));

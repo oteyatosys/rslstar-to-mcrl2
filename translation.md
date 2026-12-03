@@ -246,21 +246,27 @@ instance per step, so only single actions are allowed.
 
 ### Controlled
 
-A segment knows whether it is free, and if not, which train is on it
-(`sort Occupancy = struct free | occupied(train: TrainId)`). The initial
-occupancy is computed from `init_position`, so trains and segments always
-start out agreeing, and the start positions are written down only once.
+A segment only knows whether it is free (`Segment(s: SegmentId, free: Bool)`).
+Which segments are free initially is computed from `init_position`
+(`init_free(s) = forall t: TrainId. init_position(t) != s`), so trains and
+segments always start out agreeing, and the start positions are written down
+only once.
 
 A train keeps the local part of each RSL* guard (the bound check). It does not
 check the other trains. Instead, the move is a multi-action
-`MOVE_RIGHT(t) | release(t, p) | claim(t, p + 1)` that releases the current
+`MOVE_RIGHT(t) | release(p) | claim(p + 1)` that releases the current
 segment and claims the destination in the same step, so it can only happen if
-both segments agree. A free segment accepts any train. An occupied segment can
-only be released by the train that is on it. This replaces the RSL*
+both segments agree. A free segment accepts any train. This replaces the RSL*
 quantifier over all other trains.
 
-Both the train side and the segment side name the train and the segment, so
-`comm` only matches them when they agree on both:
+The segment does not need to know which train is on it: only the train on a
+segment ever releases it, because a train always releases its own position.
+An earlier version stored the train (`sort Occupancy = struct free |
+occupied(train: TrainId)`) and passed it in every synchronisation; it had the
+same number of summands and a strongly bisimilar state space.
+
+Both sides name the segment, so `comm` only matches them when they agree on
+it:
 
 - `comm` pairs `claim` with `accept` (giving `claimed`) and `release` with
   `yield` (giving `released`);
