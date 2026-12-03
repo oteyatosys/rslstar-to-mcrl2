@@ -2,7 +2,7 @@
 property encoding on both sides (see comparisons.md):
 
   at    both report positions with at(t, p) and use
-        idomatic_one_train_per_segment.mcf;
+        idiomatic_one_train_per_segment.mcf;
   none  no observation at all, so only linearisation and state-space
         generation are timed.
 
@@ -46,10 +46,10 @@ def main():
     for k in ["uncontrolled", "controlled"]:
         for n, m in CONFIGS:
             for encoding in ["at", "none"]:
-                formula = "idomatic_one_train_per_segment.mcf" if encoding == "at" else None
+                formula = "idiomatic_one_train_per_segment.mcf" if encoding == "at" else None
                 for style, model, transform in [
                         ("direct", f"{k.capitalize()}_trains_instance", direct),
-                        ("idiomatic", f"idomatic_{k}_instance", idiomatic)]:
+                        ("idiomatic", f"idiomatic_{k}_instance", idiomatic)]:
                     name = f"{style} + {encoding}"
                     base = os.path.join(OUT, f"fair_{style}_{k}_{encoding}_{n}_{m}")
                     try:

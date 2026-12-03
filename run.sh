@@ -2,7 +2,7 @@
 # Check mcrl2/one_train_per_segment.mcf for each of the four translations, then
 # check that each translation is strongly bisimilar to its unfolded version.
 # Then do the same for the two idiomatic translations: check
-# mcrl2/idomatic_one_train_per_segment.mcf, and compare each with the direct
+# mcrl2/idiomatic_one_train_per_segment.mcf, and compare each with the direct
 # translation of the same scheme.
 # Requires the mCRL2 tools used below on PATH.
 set -e
@@ -48,9 +48,9 @@ done
 # The idiomatic (component-based) translations. Their property is stated over
 # the observation action at(t, p) instead of check_one_train_per_segment(b),
 # so they use their own formula file.
-for model in idomatic_uncontrolled_instance idomatic_controlled_instance; do
+for model in idiomatic_uncontrolled_instance idiomatic_controlled_instance; do
     mcrl22lps "mcrl2/$model.mcrl2" "out/$model.lps"
-    lps2pbes --formula=mcrl2/idomatic_one_train_per_segment.mcf "out/$model.lps" "out/$model.pbes"
+    lps2pbes --formula=mcrl2/idiomatic_one_train_per_segment.mcf "out/$model.lps" "out/$model.pbes"
     result=$(pbessolve "out/$model.pbes")
     echo "$model: $result"
 done
@@ -62,8 +62,8 @@ done
 # still compares, so a state that can observe in one model must also be able
 # to in the other. Comparing with the unfolded versions as well would add
 # nothing: bisimilarity is transitive and they were compared above.
-for pair in idomatic_uncontrolled_instance:Uncontrolled_trains_instance \
-            idomatic_controlled_instance:Controlled_trains_instance; do
+for pair in idiomatic_uncontrolled_instance:Uncontrolled_trains_instance \
+            idiomatic_controlled_instance:Controlled_trains_instance; do
     idiomatic=${pair%%:*}
     direct=${pair#*:}
     lps2lts "out/$idiomatic.lps" "out/$idiomatic.aut"

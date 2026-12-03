@@ -4,7 +4,7 @@ comparisons.md):
 
   none         no observation, state-space generation only (baseline)
   check        check_one_train_per_segment(b) in every state (the translation)
-  at           at(t, p) for every train, idomatic_one_train_per_segment.mcf
+  at           at(t, p) for every train, idiomatic_one_train_per_segment.mcf
   violation    violation only where the property is false,
                checked with [true*][violation]false
   violation/a  the same model, checked with lps2lts --action=violation
@@ -26,7 +26,7 @@ CONFIGS = [(2, 60), (3, 25), (4, 12)]   # (trains, segments)
 FORMULAS = {
     "none": None,
     "check": "one_train_per_segment.mcf",
-    "at": "idomatic_one_train_per_segment.mcf",
+    "at": "idiomatic_one_train_per_segment.mcf",
     "violation": os.path.join(OUT, "violation.mcf"),
 }
 

@@ -21,8 +21,8 @@ both the uncontrolled and the controlled specification.
 | Solution          | Files                                       | Formula                              |
 |-------------------|---------------------------------------------|--------------------------------------|
 | direct + check    | `Uncontrolled_trains_instance.mcrl2`, `Controlled_trains_instance.mcrl2` | `one_train_per_segment.mcf`          |
-| idiomatic + at    | `idomatic_uncontrolled_instance.mcrl2`, `idomatic_controlled_instance.mcrl2` | `idomatic_one_train_per_segment.mcf` |
-| idiomatic + monitor | `idomatic_monitor_uncontrolled_instance.mcrl2`, `idomatic_monitor_controlled_instance.mcrl2` | `one_train_per_segment.mcf`          |
+| idiomatic + at    | `idiomatic_uncontrolled_instance.mcrl2`, `idiomatic_controlled_instance.mcrl2` | `idiomatic_one_train_per_segment.mcf` |
+| idiomatic + monitor | `idiomatic_monitor_uncontrolled_instance.mcrl2`, `idiomatic_monitor_controlled_instance.mcrl2` | `one_train_per_segment.mcf`          |
 
 All files are in `mcrl2/`. The unfolded translations
 (`*_unfolded.mcrl2`) are not part of the timing comparison. `run.sh` already
@@ -279,7 +279,7 @@ direct + check against idiomatic + monitor. We add two more:
 
 - **Both with `at`.** We make a variant of the direct translation that reports
   positions with `at(t, p)` instead of the check branch, so it can use
-  `idomatic_one_train_per_segment.mcf`. The check branch is replaced by:
+  `idiomatic_one_train_per_segment.mcf`. The check branch is replaced by:
 
   ```
       sum t: TrainId. at(t, position(t)) . controlled_trains(position);
@@ -367,7 +367,7 @@ uncontrolled model, where it fails, is a contrast. The script is
 |-------------|--------------------------------------------------------------------|-------|
 | none        | replaced by `delta` (baseline)                                     | state space only |
 | check       | unchanged: `check_one_train_per_segment(one_train_per_segment(position))` | `[true*][check_one_train_per_segment(false)]false` |
-| at          | `sum t: TrainId. at(t, position(t))`                               | `idomatic_one_train_per_segment.mcf` |
+| at          | `sum t: TrainId. at(t, position(t))`                               | `idiomatic_one_train_per_segment.mcf` |
 | violation   | `!one_train_per_segment(position) -> violation`                    | `[true*][violation]false` |
 | violation/a | the same model as violation                                        | `lps2lts --action=violation`, no PBES |
 

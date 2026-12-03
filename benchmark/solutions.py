@@ -11,8 +11,8 @@ CONFIGS = [(2, 100), (3, 25), (4, 10)]   # (trains, segments)
 
 SOLUTIONS = [  # (name, model file, formula)
     ("direct + check",      "{K}_trains_instance",           "one_train_per_segment.mcf"),
-    ("idiomatic + at",      "idomatic_{k}_instance",         "idomatic_one_train_per_segment.mcf"),
-    ("idiomatic + monitor", "idomatic_monitor_{k}_instance", "one_train_per_segment.mcf"),
+    ("idiomatic + at",      "idiomatic_{k}_instance",         "idiomatic_one_train_per_segment.mcf"),
+    ("idiomatic + monitor", "idiomatic_monitor_{k}_instance", "one_train_per_segment.mcf"),
 ]
 
 

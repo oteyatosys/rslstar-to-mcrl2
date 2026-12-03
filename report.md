@@ -148,7 +148,7 @@ Sources: "LTL assertions" and "Alternative ways to check `G p`" in
   what the guard means.
 
 Source: "Idiomatic (component-based) translation" in `translation.md`, and the
-files `idomatic_*.mcrl2`.
+files `idiomatic_*.mcrl2`.
 
 ### 7. Performance comparison (≈ 2 pages)
 

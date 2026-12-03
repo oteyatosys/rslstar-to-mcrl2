@@ -6,9 +6,9 @@
 
 - (done) Switch to not checking initial constraints in any of the models
 
-- (done) Construct idomatic mCRL2 models for the railway specifications.
+- (done) Construct idiomatic mCRL2 models for the railway specifications.
 
-- (done) Document the issue about mussing subtypes what it means for init constraints. A construct limne (check) -> Process(..) will be converted to an extra control state. For the idomatic models this will have to be checked in each train process
+- (done) Document the issue about mussing subtypes what it means for init constraints. A construct limne (check) -> Process(..) will be converted to an extra control state. For the idiomatic models this will have to be checked in each train process
   (Open question "Initial values outside the subtype" in translation.md.)
 
 - Write the discussion of subtypes and initial constraints in the report.
