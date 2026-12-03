@@ -16,9 +16,9 @@ mCRL2 has no schemes. We use the scheme name as the file name, so
 ## Subtypes
 
 mCRL2 has no subtypes. For `SegmentId = {| n : Int :- n >= min /\ n <= max |}`
-we just write `sort SegmentId = Int;`. To keep the bound, we make a function
-`isSegmentId: Int -> Bool` with the same condition. We then check it ourselves
-on the initial values and on every new value a rule computes.
+we just write `sort SegmentId = Int;`. The bound is not checked in mCRL2. We
+rely on the RSL* specification being well-typed; see Keeping variables inside
+a subtype.
 
 ## Values
 
@@ -48,23 +48,22 @@ of function type, `position: TrainId -> SegmentId`.
 
 We give each start value a name and pass the names to the process in `init`.
 For the name we use the RSL* variable name with the prefix `init_`, because
-mCRL2 does not allow a constant with the same name as a variable. We put a
-guard in front to check that the values satisfy the subtype:
+mCRL2 does not allow a constant with the same name as a variable:
 
 ```
 map init_position_t1, init_position_t2: SegmentId;
 eqn init_position_t1 = 1;
     init_position_t2 = 4;
 
-init (isSegmentId(init_position_t1) && isSegmentId(init_position_t2)) ->
-       uncontrolled_trains(init_position_t1, init_position_t2);
+init uncontrolled_trains(init_position_t1, init_position_t2);
 ```
 
 For an array we do the same with one function, with one equation per index
 (`init_position(t1) = 1`, `init_position(t2) = 4`), and then call the process
 with `init_position`.
 
-If the guard is false, the model starts in deadlock. Note that the property check then gives true, because no state is ever reached where it can fail. An alternative is an else branch with a named error action, <> invalid_initial_state, which shows up in the state space and can be checked with [true*][invalid_initial_state]false.
+We do not check that the start values satisfy the subtype; see Initial values
+outside the subtype under Open questions.
 
 ## Transition rules
 
@@ -83,30 +82,27 @@ For an array update `position'[.t.] = e` we use function update:
 
 ## Keeping variables inside a subtype
 
-When the variable `x` has the type `SegmentId`, we add `isSegmentId(e)` to the
-condition of the rule:
+In mCRL2, `SegmentId` is just `Int`, so nothing in mCRL2 stops a rule from
+moving a variable outside its subtype. We add no check for this, because in
+RSL* such a move would make the specification ill-typed (see Initial values
+outside the subtype), and in our specifications it cannot happen: the guard of
+each rule already keeps the new value in range.
+
+Example: the rule `MOVE_RIGHT_t1` sets `position_t1' = position_t1 + 1`, with
+the guard `position_t1 < max`. If `position_t1` is a `SegmentId`, the guard
+makes sure that `position_t1 + 1 <= max`, so the new value is a `SegmentId`
+too:
 
 ```
-(guard && isSegmentId(e)) -> R . process(e, ...)
-```
-
-In mCRL2, `SegmentId` is just `Int`, so nothing stops `e` from going outside
-the bounds. The check makes sure a rule can never move `x` outside its subtype.
-If `x` had a type without a restriction, such as `Int` or `TrainId`, we would
-not need a check.
-
-Example: the rule `MOVE_RIGHT_t1` sets `position_t1' = position_t1 + 1`. With
-`max = 5` and `position_t1 = 5`, the new value would be 6, which is not a
-`SegmentId`. `isSegmentId(6)` is false, so the move is not possible:
-
-```
-((position_t1 < _max) && isSegmentId(position_t1 + 1)) ->
+(position_t1 < _max) ->
   MOVE_RIGHT_t1 . uncontrolled_trains(position_t1 + 1, position_t2)
 ```
 
-In our examples the guard `position_t1 < max` already blocks this move, so the
-check never changes anything here. We keep it anyway, because a rule with a
-weaker guard would otherwise leave the subtype without us noticing.
+An earlier version added `isSegmentId(e)` to the condition of every rule, with
+a function `isSegmentId: Int -> Bool` for the subtype condition. In our
+specifications that check never changed anything, and it would only hide a
+mistake in a specification with a weaker guard: the move would silently be
+blocked instead of reported.
 
 ## Choice between rules
 
@@ -142,6 +138,44 @@ RSL* allows any Boolean expression in `init_constraint`, for example
 `position_t2 > 3`, but the RSL* unfolder only accepts specifications where
 every variable has exactly one constraint of the form `x = v`. How to
 translate other forms is still open.
+
+### Initial values outside the subtype
+
+We do not check in mCRL2 that the initial values, or the values the rules
+compute, satisfy the subtype. This needs a discussion in the report.
+
+Such a specification is not well-typed in RSL*. The RSL type checker only
+checks maximal types (`Int`), so it does not reject it, but the subtype
+condition becomes a confidence condition: a proof obligation. For the initial
+values it is easy to decide when they are fixed with `x = v`, as we expect
+them to be (`1` and `4` are in `1..5`). For the rules it is an invariant: if
+the old value is in the subtype and the guard holds, the new value must be in
+it too. In our specifications this follows directly from the guards.
+
+We considered three ways to handle the subtype in mCRL2:
+
+1. Check it in mCRL2 with `isSegmentId`: on `init`, and on the new value in
+   every rule. If the check on `init` is false, the model deadlocks in its
+   first state, and every `G p` property then holds trivially, so the error
+   goes unnoticed. A failing check on a rule silently blocks the move.
+2. Check it in mCRL2, but report a failure with an error action, for example
+   `init c -> P(...) <> invalid_initial_state`, and check
+   `[true*][invalid_initial_state]false`.
+3. Leave it to RSL* (the confidence conditions) and add no check in mCRL2.
+
+We use option 3. It matches RSL*, where a subtype is a property the
+specification must satisfy, not a guard on the behaviour.
+
+The check also had a cost in the state space. `init c -> P(...)` is not a plain
+process call, so `mcrl22lps` adds a control parameter for it and the start
+state appears twice: 26 instead of 25 states for the uncontrolled instance,
+and 11 instead of 10 for the controlled one. In the component-based
+(idiomatic) translation the check cannot be placed on `init` at all, because
+`mcrl22lps` rejects a condition around a parallel composition. Putting it on
+each component in `init` adds a start state per component (36 instead of 25
+and 62 instead of 10 states). It worked only as a condition around the body of
+each `Train` process. Leaving the check out also keeps the state spaces of all
+models the same, which matters for the performance comparison.
 
 ### Values that are not fixed
 

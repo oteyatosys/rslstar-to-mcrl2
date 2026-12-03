@@ -1,0 +1,115 @@
+% Idiomatic (component-based) translation of ../rsl/Controlled_trains_instance.rsl.
+%
+% Controlled_trains_instance.mcrl2 mirrors the RSL* transition system: one
+% process whose parameter is the global state, and guards that read the whole
+% state. This file instead uses the usual mCRL2 style:
+%
+%   * every train and every segment is its own process with local state;
+%   * the processes run in parallel (||) and interact only by synchronising
+%     on actions (comm, allow, hide);
+%   * the property is stated over actions instead of over a global state.
+%
+% This is an alternative modelling strategy for this specification, not a
+% mechanical construct-by-construct translation of arbitrary RSL*: rewriting
+% the guard over all other trains as "the destination segment is free" only
+% works because of what this particular guard means.
+%
+% Mapping of the RSL* constructs:
+%
+%   RSL*                                       here
+%   -----------------------------------------  -------------------------------
+%   position[t : TrainId]                      parameter p of process Train(t, p)
+%   SegmentId = {| n :- min <= n <= max |}     the guards p < _max and p > _min
+%                                              keep p in range, given a start
+%                                              position in range; there is one
+%                                              Segment process per value
+%   tr2 ~= t => position[.tr2.] ~= p + 1       segment p+1 must accept the train;
+%                                              it only does so when it is free
+%   position'[.t.] = position[.t.] + 1         the train claims p+1 and releases p
+%                                              in one multi-action, then continues
+%                                              as Train(t, p+1)
+%   ([=] t : TrainId :- ...)                   one Train process per train, in ||
+%   init_constraint                            init_position, used in init
+%   G(all tr1, tr2 :- ... )                    the at(t, p) actions and the formula
+%                                              in idomatic_one_train_per_segment.mcf
+
+sort TrainId = struct t1 | t2;
+sort SegmentId = Int;
+
+% What a segment knows: whether it is free, and if not, which train is on it.
+sort Occupancy = struct free | occupied(train: TrainId);
+
+map _min, _max: Int;
+eqn _min = 1;
+    _max = 5;
+
+% The initial constraint: position[.t1.] = 1, position[.t2.] = 4.
+% This is the only place the start positions are written down.
+map init_position: TrainId -> SegmentId;
+eqn init_position(t1) = 1;
+    init_position(t2) = 4;
+
+% The initial occupancy of each segment, derived from init_position so that
+% trains and segments always start out agreeing.
+map init_occupancy: SegmentId -> Occupancy;
+var s: SegmentId;
+eqn init_occupancy(s) =
+      if(init_position(t1) == s, occupied(t1),
+      if(init_position(t2) == s, occupied(t2),
+         free));
+
+% Visible actions: one per RSL* rule, as in the other translation.
+act MOVE_RIGHT, MOVE_LEFT: TrainId;
+
+% Observation: a train reports where it is. Used only by the property.
+act at: TrainId # SegmentId;
+
+% Train side and segment side of claiming and releasing a segment, and the
+% results of their synchronisation. Both sides name the train and the segment,
+% so comm only matches when they agree on both.
+act claim, release,                 % issued by a train
+    accept, yield,                  % offered by a segment
+    claimed, released: TrainId # SegmentId;   % synchronised result (hidden)
+
+
+% A train knows only its own identity and position. The local part of each
+% RSL* guard (the bound check) stays here. The part about the other trains
+% is not checked by the train: the move is a multi-action that also claims
+% the destination segment, so it can only happen if that segment agrees.
+proc Train(t: TrainId, p: SegmentId) =
+     (p < _max) -> MOVE_RIGHT(t) | release(t, p) | claim(t, p + 1) . Train(t, p + 1)
+   + (p > _min) -> MOVE_LEFT(t)  | release(t, p) | claim(t, p - 1) . Train(t, p - 1)
+   + at(t, p) . Train(t, p);
+
+
+% A free segment accepts any train. An occupied segment can only be released
+% by the train that is on it. This replaces the RSL* quantifier over all
+% other trains. The guard on the second branch makes train(o) well defined.
+proc Segment(s: SegmentId, o: Occupancy) =
+     (o == free) -> sum t: TrainId. accept(t, s) . Segment(s, occupied(t))
+   + (o != free) -> yield(train(o), s) . Segment(s, free);
+
+
+% The system: the trains and the segments min..max in parallel.
+%   comm  pairs each train-side action with the segment-side action for the
+%         same train and segment;
+%   allow lets only complete moves happen: a move whose claim or release has
+%         no partner is blocked. allow also blocks two trains moving in the same step, which
+%         matches RSL* choosing one rule instance per step;
+%   hide  removes the synchronisations from each move (it adds no tau step),
+%         so the visible moves are exactly MOVE_RIGHT(t) and MOVE_LEFT(t).
+init
+  hide({claimed, released},
+    allow({MOVE_RIGHT | released | claimed,
+           MOVE_LEFT  | released | claimed,
+           at},
+      comm({claim   | accept -> claimed,
+            release | yield  -> released},
+          Train(t1, init_position(t1))
+       || Train(t2, init_position(t2))
+       || Segment(1, init_occupancy(1))
+       || Segment(2, init_occupancy(2))
+       || Segment(3, init_occupancy(3))
+       || Segment(4, init_occupancy(4))
+       || Segment(5, init_occupancy(5))
+      )));

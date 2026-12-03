@@ -3,13 +3,28 @@
 Manual translations of four RSL* train specifications to mCRL2, and a check
 that no two trains are ever on the same segment.
 
-Each `.mcrl2` file in `mcrl2/` translates the RSL* scheme of the same name in
+Each of the four original `.mcrl2` files translates the RSL* scheme of the same name in
 `rsl/`. mCRL2 has no counterpart of an RSL* scheme, so the file name is the
 only link between a translation and its scheme.
 
 `mcrl2/one_train_per_segment.mcf` states that no reachable state can perform
 `check_one_train_per_segment(false)`. This is the translation of the RSL*
 assertion `one_train_per_segment`.
+
+## Idiomatic translations
+
+`mcrl2/idomatic_uncontrolled_instance.mcrl2` and
+`mcrl2/idomatic_controlled_instance.mcrl2` translate the two non-unfolded
+schemes in the usual mCRL2 style instead of copying the RSL* structure. Each
+train is its own process, and the processes run in parallel. In the controlled
+version each segment is also a process, and a train must claim a free segment
+before it can enter it. That replaces the RSL* guard over all other trains.
+These files are an alternative modelling strategy for these two schemes, not a
+general way of translating RSL*.
+
+Their property is in `mcrl2/idomatic_one_train_per_segment.mcf`. It uses the
+action `at(t, p)`, which each train offers for its current position, instead
+of `check_one_train_per_segment`.
 
 ## Run
 
@@ -29,10 +44,16 @@ Uncontrolled_trains_instance: false
 Controlled_trains_instance: true
 Uncontrolled_trains_instance bisimilar to Uncontrolled_trains_instance_unfolded: true
 Controlled_trains_instance bisimilar to Controlled_trains_instance_unfolded: true
+idomatic_uncontrolled_instance: false
+idomatic_controlled_instance: true
+idomatic_uncontrolled_instance bisimilar to Uncontrolled_trains_instance: true
+idomatic_controlled_instance bisimilar to Controlled_trains_instance: true
 ```
 
-`false` means that two trains can reach the same segment. The last two lines
+`false` means that two trains can reach the same segment. Lines 5 and 6
 compare each translation with its unfolded version up to strong bisimulation.
 The script first renames actions such as `MOVE_RIGHT(t1)` to `MOVE_RIGHT_t1`;
-the comment in `run.sh` explains why. The results were produced with
+the comment in `run.sh` explains why. The last two lines compare each idiomatic
+translation with the direct translation of the same scheme, with the
+observation actions hidden on both sides. The results were produced with
 mCRL2 202607.0.

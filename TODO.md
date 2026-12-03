@@ -1,0 +1,25 @@
+# TODO
+
+- (done) Remove `isSegmentId` and the initial check from all six models, and
+  update translation.md and the model comments. `./run.sh` gives the expected
+  ten results, and all models now have the same state counts (25 / 10).
+
+- (done) Switch to not checking initial constraints in any of the models
+
+- (done) Construct idomatic mCRL2 models for the railway specifications.
+
+- (done) Document the issue about mussing subtypes what it means for init constraints. A construct limne (check) -> Process(..) will be converted to an extra control state. For the idomatic models this will have to be checked in each train process
+  (Open question "Initial values outside the subtype" in translation.md.)
+
+- Write the discussion of subtypes and initial constraints in the report.
+  The material is in the open question "Initial values outside the subtype"
+  in translation.md. Section 4.4 "Preserving the subtype" of the report
+  outline should be updated: we no longer add a check.
+
+- Mention that i have edited the transition system name for controlled trains to `controlled_trains` in the report, and that the translation is now consistent with that.
+  (The rename is done in the RSL* file and the translation; only the report
+  text is missing. report.md is still an outline.)
+
+- Compare the idiomatic models with the direct translations. The goal is to see if the idiomatic models are faster to check. See comparisons.md. The models
+  are this small (10 and 25 states), so timing them will mostly measure tool
+  start-up; bigger instances (more trains, more segments) are probably needed.

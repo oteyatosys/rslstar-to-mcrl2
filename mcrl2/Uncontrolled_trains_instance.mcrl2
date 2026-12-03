@@ -4,10 +4,10 @@
 sort TrainId = struct t1 | t2;
 
 % MISSING! There is no direct equivalent of the RSL* bounded integer subtype in mCRL2.
-% SegmentId is just an alias for Int.
-% We must use other ways to keep the reachable positions within min and max.
-% We must ensure that the initial positions satisfy the bounds,
-% and we must ensure that every transition preserves those bounds.
+% SegmentId is just an alias for Int, so mCRL2 does not check the bounds.
+% We add no check for them: the initial positions are within min and max, and
+% the guard of each rule already keeps the new position within them.
+% See the open question "Initial values outside the subtype" in ../translation.md.
 
 sort SegmentId = Int;
 
@@ -19,15 +19,6 @@ eqn _min = 1;
 
 % In this case the axiom fixes max at 5, so we can translate it as an equation.
 eqn _max = 5;
-
-% We can make a function to check whether an Int is a valid SegmentId.
-map isSegmentId: Int -> Bool;
-var n: Int;
-eqn isSegmentId(n) = (n >= _min && n <= _max);
-
-% In this translation we use the function to check the initial positions
-% and the new position computed by each movement rule.
-% If a rule computes an out-of-bounds position, the added guard disables that move.
 
 
 % In the transition_system we encounter the generic variable position,
@@ -45,11 +36,7 @@ map init_position: Positions;
 eqn init_position(t1) = 1;
     init_position(t2) = 4;
 
-% position has result type SegmentId, so every initial position
-% must satisfy the restriction on SegmentId.
-% If this guard is false, the mCRL2 model starts in deadlock.
-init (forall t: TrainId. isSegmentId(init_position(t))) ->
-       uncontrolled_trains(init_position);
+init uncontrolled_trains(init_position);
 
 
 % For each named guarded command we can declare an action.
@@ -85,11 +72,9 @@ proc uncontrolled_trains(position: Positions) =
     % 'sum t: TrainId.' is a quantified choice over all trains.
     % The guard determines whether the chosen train can make the move.
     (sum t: TrainId.
-        % The first condition comes from the guard in the RSL* rule.
-        % The second checks that the new value is a valid SegmentId.
-        % Since the current position is in bounds, the first condition
-        % already ensures that moving one segment right stays in bounds.
-        ((position(t) < _max) && isSegmentId(position(t) + 1)) ->
+        % The condition is the guard of the RSL* rule. Since the current
+        % position is in bounds, it also keeps the new position in bounds.
+        (position(t) < _max) ->
             MOVE_RIGHT(t) .
             % We continue with the position of train t increased by 1.
             % This is done with a function update: position[t -> position(t) + 1].
@@ -97,7 +82,7 @@ proc uncontrolled_trains(position: Positions) =
             uncontrolled_trains(position[t -> position(t) + 1]))
     +
     (sum t: TrainId.
-        ((position(t) > _min) && isSegmentId(position(t) - 1)) ->
+        (position(t) > _min) ->
             MOVE_LEFT(t) .
             uncontrolled_trains(position[t -> position(t) - 1]))
 

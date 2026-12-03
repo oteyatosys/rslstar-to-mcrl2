@@ -4,10 +4,10 @@
 sort TrainId = struct t1 | t2;
 
 % MISSING! There is no direct equivalent of the RSL* bounded integer subtype in mCRL2.
-% SegmentId is just an alias for Int.
-% We must use other ways to keep the reachable positions within min and max.
-% We must ensure that the initial positions satisfy the bounds,
-% and we must ensure that every transition preserves those bounds.
+% SegmentId is just an alias for Int, so mCRL2 does not check the bounds.
+% We add no check for them: the initial positions are within min and max, and
+% the guard of each rule already keeps the new position within them.
+% See the open question "Initial values outside the subtype" in ../translation.md.
 
 sort SegmentId = Int;
 
@@ -18,15 +18,6 @@ map _min, _max: Int;
 % Both values are set as part of their definitions in RSL*.
 eqn _min = 1;
     _max = 5;
-
-% We can make a function to check whether an Int is a valid SegmentId.
-map isSegmentId: Int -> Bool;
-var n: Int;
-eqn isSegmentId(n) = n >= _min && n <= _max;
-
-% In this translation we use the function to check the initial positions
-% and the new position computed by each movement rule.
-% If a rule computes an out-of-bounds position, the added guard disables that move.
 
 
 % The transition_system has one variable for each train: position_t1 and position_t2.
@@ -41,11 +32,7 @@ map init_position_t1, init_position_t2: SegmentId;
 eqn init_position_t1 = 1;
     init_position_t2 = 4;
 
-% Both variables have type SegmentId, so the initial values
-% must satisfy the restriction on SegmentId.
-% If this guard is false, the mCRL2 model starts in deadlock.
-init (isSegmentId(init_position_t1) && isSegmentId(init_position_t2)) ->
-       uncontrolled_trains(init_position_t1, init_position_t2);
+init uncontrolled_trains(init_position_t1, init_position_t2);
 
 
 % For each named guarded command we declare an action with the same name.
@@ -82,18 +69,18 @@ proc uncontrolled_trains(position_t1,position_t2: SegmentId) =
     % Each rule becomes one branch: the guard is the condition and the rule name
     % is the action. The recursive call gives the new value for the variable
     % that the rule updates and passes the current value of the other variable.
-    % The first condition comes from the guard in the RSL* rule.
-    % The second checks that the new value is a valid SegmentId.
-    ((position_t1 < _max) && isSegmentId(position_t1 + 1)) ->
+    % The condition is the guard of the RSL* rule. It also keeps the new value
+    % within min and max.
+    (position_t1 < _max) ->
       MOVE_RIGHT_t1 . uncontrolled_trains(position_t1 + 1, position_t2)
   +
-    ((position_t2 < _max) && isSegmentId(position_t2 + 1)) ->
+    (position_t2 < _max) ->
       MOVE_RIGHT_t2 . uncontrolled_trains(position_t1, position_t2 + 1)
   +
-    ((position_t1 > _min) && isSegmentId(position_t1 - 1)) ->
+    (position_t1 > _min) ->
       MOVE_LEFT_t1 . uncontrolled_trains(position_t1 - 1, position_t2)
   +
-    ((position_t2 > _min) && isSegmentId(position_t2 - 1)) ->
+    (position_t2 > _min) ->
       MOVE_LEFT_t2 . uncontrolled_trains(position_t1, position_t2 - 1)
   +
     check_one_train_per_segment(one_train_per_segment(position_t1, position_t2)) .

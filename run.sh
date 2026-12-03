@@ -1,11 +1,14 @@
 #!/bin/sh
 # Check mcrl2/one_train_per_segment.mcf for each of the four translations, then
 # check that each translation is strongly bisimilar to its unfolded version.
+# Then do the same for the two idiomatic translations: check
+# mcrl2/idomatic_one_train_per_segment.mcf, and compare each with the direct
+# translation of the same scheme.
 # Requires the mCRL2 tools used below on PATH.
 set -e
 cd "$(dirname "$0")"
 
-for tool in mcrl22lps lps2pbes pbessolve lpsactionrename lps2lts ltscompare; do
+for tool in mcrl22lps lps2pbes pbessolve lpsactionrename lps2lts ltsconvert ltscompare; do
     if ! command -v "$tool" >/dev/null 2>&1; then
         echo "Error: $tool not found. Add the mCRL2 tools to PATH." >&2
         exit 1
@@ -40,4 +43,33 @@ for model in Uncontrolled_trains_instance Controlled_trains_instance; do
     lps2lts "out/${model}_unfolded.lps" "out/${model}_unfolded.aut"
     result=$(ltscompare -q -ebisim "out/${model}_renamed.aut" "out/${model}_unfolded.aut")
     echo "$model bisimilar to ${model}_unfolded: $result"
+done
+
+# The idiomatic (component-based) translations. Their property is stated over
+# the observation action at(t, p) instead of check_one_train_per_segment(b),
+# so they use their own formula file.
+for model in idomatic_uncontrolled_instance idomatic_controlled_instance; do
+    mcrl22lps "mcrl2/$model.mcrl2" "out/$model.lps"
+    lps2pbes --formula=mcrl2/idomatic_one_train_per_segment.mcf "out/$model.lps" "out/$model.pbes"
+    result=$(pbessolve "out/$model.pbes")
+    echo "$model: $result"
+done
+
+# Compare each idiomatic translation with the direct translation of the same
+# scheme up to strong bisimulation. Both use MOVE_RIGHT(t) and MOVE_LEFT(t), so
+# no renaming is needed. Only the observation actions differ, so those are
+# hidden on both sides. They become tau self-loops, which strong bisimulation
+# still compares, so a state that can observe in one model must also be able
+# to in the other. Comparing with the unfolded versions as well would add
+# nothing: bisimilarity is transitive and they were compared above.
+for pair in idomatic_uncontrolled_instance:Uncontrolled_trains_instance \
+            idomatic_controlled_instance:Controlled_trains_instance; do
+    idiomatic=${pair%%:*}
+    direct=${pair#*:}
+    lps2lts "out/$idiomatic.lps" "out/$idiomatic.aut"
+    lps2lts "out/$direct.lps" "out/$direct.aut"
+    ltsconvert --tau=at "out/$idiomatic.aut" "out/${idiomatic}_hidden.aut"
+    ltsconvert --tau=check_one_train_per_segment "out/$direct.aut" "out/${direct}_hidden.aut"
+    result=$(ltscompare -q -ebisim "out/${idiomatic}_hidden.aut" "out/${direct}_hidden.aut")
+    echo "$idiomatic bisimilar to $direct: $result"
 done

@@ -4,10 +4,10 @@
 sort TrainId = struct t1 | t2;
 
 % MISSING! There is no direct equivalent of the RSL* bounded integer subtype in mCRL2.
-% SegmentId is just an alias for Int.
-% We must use other ways to keep the reachable positions within min and max.
-% We must ensure that the initial positions satisfy the bounds,
-% and we must ensure that every transition preserves those bounds.
+% SegmentId is just an alias for Int, so mCRL2 does not check the bounds.
+% We add no check for them: the initial positions are within min and max, and
+% the guard of each rule already keeps the new position within them.
+% See the open question "Initial values outside the subtype" in ../translation.md.
 
 sort SegmentId = Int;
 
@@ -19,15 +19,6 @@ eqn _min = 1;
 
 % In this case the axiom fixes max at 5, so we can translate it as an equation.
 eqn _max = 5;
-
-% We can make a function to check whether an Int is a valid SegmentId.
-map isSegmentId: Int -> Bool;
-var n: Int;
-eqn isSegmentId(n) = (n >= _min && n <= _max);
-
-% In this translation we use the function to check the initial positions
-% and the new position computed by each movement rule.
-% If a rule computes an out-of-bounds position, the added guard disables that move.
 
 
 % In the transition_system we encounter the generic variable position,
@@ -45,11 +36,7 @@ map init_position: Positions;
 eqn init_position(t1) = 1;
     init_position(t2) = 4;
 
-% position has result type SegmentId, so every initial position
-% must satisfy the restriction on SegmentId.
-% If this guard is false, the mCRL2 model starts in deadlock.
-init (forall t: TrainId. isSegmentId(init_position(t))) ->
-       controlled_trains(init_position);
+init controlled_trains(init_position);
 
 
 % For each named guarded command we can declare an action.
@@ -86,10 +73,9 @@ proc controlled_trains(position: Positions) =
     % The guard determines whether the chosen train can make the move.
     (sum t: TrainId.
         % The source guard checks the boundary and that every other train
-        % is clear of the destination. The final check comes from SegmentId.
+        % is clear of the destination.
         ((position(t) < _max) &&
-         (forall tr2: TrainId. (tr2 != t => position(tr2) != position(t) + 1)) &&
-         isSegmentId(position(t) + 1)) ->
+         (forall tr2: TrainId. (tr2 != t => position(tr2) != position(t) + 1))) ->
             MOVE_RIGHT(t) .
             % We continue with the position of train t increased by 1.
             % This is done with a function update: position[t -> position(t) + 1].
@@ -98,8 +84,7 @@ proc controlled_trains(position: Positions) =
     +
     (sum t: TrainId.
         ((position(t) > _min) &&
-         (forall tr2: TrainId. (tr2 != t => position(tr2) != position(t) - 1)) &&
-         isSegmentId(position(t) - 1)) ->
+         (forall tr2: TrainId. (tr2 != t => position(tr2) != position(t) - 1))) ->
             MOVE_LEFT(t) .
             controlled_trains(position[t -> position(t) - 1]))
 

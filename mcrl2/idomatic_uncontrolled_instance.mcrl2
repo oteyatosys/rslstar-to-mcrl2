@@ -1,0 +1,62 @@
+% Idiomatic (component-based) translation of ../rsl/Uncontrolled_trains_instance.rsl.
+%
+% Uncontrolled_trains_instance.mcrl2 mirrors the RSL* transition system: one
+% process whose parameters are the global state. This file instead uses the
+% usual mCRL2 style: every train is its own process with local state, and the
+% trains run in parallel (||).
+%
+% The trains never interact: each RSL* guard only reads the position of the
+% train that moves, so no communication is needed and nothing stops two
+% trains from being on the same segment.
+%
+% Mapping of the RSL* constructs:
+%
+%   RSL*                                       here
+%   -----------------------------------------  -------------------------------
+%   position[t : TrainId]                      parameter p of process Train(t, p)
+%   SegmentId = {| n :- min <= n <= max |}     the guards p < _max and p > _min
+%                                              keep p in range, given a start
+%                                              position in range
+%   position'[.t.] = position[.t.] + 1         Train(t, p + 1)
+%   ([=] t : TrainId :- ...)                   one Train process per train, in ||
+%   init_constraint                            init_position, used in init
+%   G(all tr1, tr2 :- ... )                    the at(t, p) actions and the formula
+%                                              in idomatic_one_train_per_segment.mcf
+
+sort TrainId = struct t1 | t2;
+sort SegmentId = Int;
+
+map _min, _max: Int;
+eqn _min = 1;
+    _max = 5;
+
+% The initial constraint: position[.t1.] = 1, position[.t2.] = 4.
+map init_position: TrainId -> SegmentId;
+eqn init_position(t1) = 1;
+    init_position(t2) = 4;
+
+% Visible actions: one per RSL* rule, as in the other translation.
+act MOVE_RIGHT, MOVE_LEFT: TrainId;
+
+% Observation: a train reports where it is. Used only by the property.
+act at: TrainId # SegmentId;
+
+
+% A train knows only its own identity and position, which is all the RSL*
+% guards of the uncontrolled specification read.
+proc Train(t: TrainId, p: SegmentId) =
+     (p < _max) -> MOVE_RIGHT(t) . Train(t, p + 1)
+   + (p > _min) -> MOVE_LEFT(t)  . Train(t, p - 1)
+   + at(t, p) . Train(t, p);
+
+
+% The system: the trains in parallel.
+%   allow is needed even though nothing communicates: without it, || also
+%         lets both trains act in the same step, as a multi-action such as
+%         MOVE_RIGHT(t1) | MOVE_LEFT(t2). RSL* chooses one rule instance per
+%         step, so only single actions are allowed.
+init
+  allow({MOVE_RIGHT, MOVE_LEFT, at},
+      Train(t1, init_position(t1))
+   || Train(t2, init_position(t2))
+  );
