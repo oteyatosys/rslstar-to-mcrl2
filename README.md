@@ -57,3 +57,16 @@ the comment in `run.sh` explains why. The last two lines compare each idiomatic
 translation with the direct translation of the same scheme, with the
 observation actions hidden on both sides. The results were produced with
 mCRL2 202607.0.
+
+## Benchmarks
+
+The running-time comparisons in `comparisons.md` are made with two scripts.
+They scale the models to more trains and segments and write them to
+`out/benchmark/`:
+
+```sh
+python3 benchmark/solutions.py   # the three solutions, about 10 minutes
+python3 benchmark/fair.py        # direct vs idiomatic, same encoding, about 2 minutes
+```
+
+The sizes are set in `CONFIGS` at the top of each script.

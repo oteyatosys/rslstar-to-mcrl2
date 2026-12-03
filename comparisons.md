@@ -200,7 +200,10 @@ The instances in the repository have 2 trains and 5 segments, which is too
 small to measure. For the comparison we scale each model to `n` trains and
 `m` segments: we extend `TrainId`, set `_max = m`, place train `i` on segment
 `2i - 1`, and add the extra `Train` and `Segment` processes to `init`. The
-formulas need no change. We then measure each step of the tool chain:
+formulas need no change. The scaling and timing are done by
+`benchmark/solutions.py` (this section) and `benchmark/fair.py` (the fair
+comparison below). Both write their models to `out/benchmark/`. We measure each
+step of the tool chain:
 
 ```
 mcrl22lps model.mcrl2 model.lps          # lin
