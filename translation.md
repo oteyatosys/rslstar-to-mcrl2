@@ -100,13 +100,10 @@ guard of every rule that assigns a new value `e` to a `SegmentId` variable:
 
 In our specifications the check never changes anything: if `position_t1` is a
 `SegmentId`, the guard `position_t1 < max` already makes sure that
-`position_t1 + 1 <= max`. In general it has two benefits:
-
-- The state space stays finite whatever the guards are. With a weaker guard,
-  for example a rule that moves right without checking `max`, the model
-  without the check has infinitely many states.
-- It gives the same semantics as the nuXmv translation, which encodes subtypes
-  as `INVAR` constraints, so that states outside the subtype are unreachable.
+`position_t1 + 1 <= max`. In general it keeps the state space finite whatever
+the guards are, and states outside the subtype become unreachable. With a
+weaker guard, for example a rule that moves right without checking `max`, the
+model without the check has infinitely many states.
 
 The price is that a move that would leave the subtype is blocked silently
 instead of reported. In a specification with a mistake in a guard, this hides

@@ -75,8 +75,8 @@ All on the controlled instance, with short listings from
   update → function update `position[t -> ...]`, `[=]` → `+`. The quantified
   control guard copied as `forall`.
 - 4.4 Subtypes: `isSegmentId` on every update, initial values assumed in
-  range (checkable at translation time). Finite state space, same semantics
-  as nuXmv `INVAR`; moves out of the subtype are blocked silently. Mention the
+  range (checkable at translation time). Finite state space, states outside the
+  subtype unreachable; moves out of the subtype are blocked silently. Mention the
   extra start state that a check on `init` gives. Source: "Keeping variables inside a subtype"
   and "Initial values outside the subtype" in `translation.md`.
 - 4.5 The LTL assertion: Boolean function plus check branch, and the formula
