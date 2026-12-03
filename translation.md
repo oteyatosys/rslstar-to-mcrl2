@@ -132,6 +132,51 @@ mCRL2 has no LTL, so we translate `ltl_assertion [a] ts |- G p` in three steps:
 Because the check branch leaves the state unchanged, the initial state is
 covered too.
 
+### Alternative ways to check `G p`
+
+mCRL2 checks properties over actions, not states, so the model must make the
+state, or the value of `p`, visible as actions. There are several ways to do
+this:
+
+1. **Check branch** (used in the direct translations). A self-loop
+   `check_a(a(state))` reports the value of `p`, and the formula is
+   `[true*][check_a(false)]false`. It is mechanical: `p` is copied as a data
+   function, and the formula is the same for every assertion. It needs one
+   process that holds the whole state, so it does not fit the idiomatic
+   models. It adds one transition per state.
+2. **Observation actions** (used in the idiomatic translations). Each
+   component shows its local state, for example `at(t, p)`, and `p` is written
+   in the formula over these actions. It fits parallel components, and the
+   model stays the same for every property. But `p` must be rewritten by hand
+   in terms of actions that are enabled together, which is not mechanical. It
+   adds one transition per component per state.
+3. **Violation action**. The branch `!a(state) -> violation . P(state)` only
+   fires where `p` is false. We then check `[true*][violation]false`, or skip
+   the PBES and search with `lps2lts --action=violation`, which also gives a
+   trace. This is as mechanical as option 1, but it adds transitions only in
+   violating states. Like option 1, it needs the global state.
+4. **Monitor process**. A separate process synchronises on the move actions,
+   keeps its own copy of the state and does `violation` when `p` fails. This
+   works for component-based models without changing the components, and it
+   is the standard way to check safety properties. But the state is
+   duplicated, and the monitor has to be written for each property.
+
+For the running-time comparison, both models should use the same encoding.
+Option 1 cannot be used in the idiomatic models, but option 2 can be used in
+the direct ones by replacing the check branch with
+`sum t: TrainId. at(t, position(t)) . P(position)`. We tested this: the
+direct models then give the same verdicts with
+`idomatic_one_train_per_segment.mcf`, and exactly the same state spaces as
+the idiomatic models (25 states and 130 transitions, and 10 states and 44
+transitions). With the check branch they have 105 and 34 transitions. The
+moves are the same in both (80 and 24). The difference comes from the
+encoding: the check branch adds one self-loop per state, because `p` is
+evaluated inside the model and only its Boolean result has to be visible.
+The `at` actions add one self-loop per train per state, because the formula
+evaluates `p` and therefore needs the state itself.
+Another option is to time state-space generation without any observation
+actions, and time the property check separately.
+
 ## Unfolded specifications
 
 The unfolded specifications have no arrays and no quantified rules: the RSL*
