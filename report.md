@@ -43,7 +43,7 @@ Source: `report/sources/1_introduction.tex` (update the contributions).
   modal mu-calculus, and the tool chain `mcrl22lps`, `lps2lts`, `lps2pbes`,
   `pbessolve`.
 
-The parallel composition part is new: it is needed for section 6.
+The parallel composition part is new: it is needed for section 5.
 
 Source: `report/sources/2_background.tex`.
 
@@ -81,7 +81,7 @@ All on the controlled instance, with short listings from
   and "Initial values outside the subtype" in `translation.md`.
 - 4.5 The LTL assertion: Boolean function plus check branch, and the formula
   `[true*][check_one_train_per_segment(false)]false`. Refer forward to
-  section 5 for the alternatives.
+  section 6 for the alternatives.
 - 4.6 The other three specifications, briefly:
   - Uncontrolled: the control condition is left out.
   - Unfolded: one `Int` parameter per variable, one action per rule without
@@ -98,11 +98,37 @@ instance).
 **Result to show:** the verdict table from `run.sh` (4 direct translations,
 plus the 2 bisimulation checks).
 
-### 5. Checking LTL assertions in mCRL2 (≈ 1.5 pages)
+### 5. Idiomatic translation (≈ 2.5 pages)
+
+- Motivation: the direct translation copies the RSL* structure (one process,
+  global state). The usual mCRL2 style is components in parallel with local
+  state that synchronise on actions.
+- 5.1 Uncontrolled: one `Train` process per train, `||`, and why `allow` is
+  needed (one rule per step, no multi-actions). Short.
+- 5.2 Controlled: `Segment` processes with `Occupancy`, a move as the
+  multi-action `MOVE_RIGHT(t) | release(t, p) | claim(t, p + 1)`, and
+  `comm`, `allow` and `hide`. The RSL* guard over all other trains becomes
+  "the destination segment accepts the train". Listing of `Train`, `Segment`
+  and `init`.
+- 5.3 The property: no process has the whole state, so we use `at`
+  or a monitor. Introduce `at` (with its formula) and the monitor here, where they are needed.
+- 5.4 Mapping table from RSL* constructs to the idiomatic model (from
+  `translation.md`).
+- 5.5 Correctness: strongly bisimilar to the direct translation, with the
+  observation actions hidden. The monitor versions are bisimilar without
+  hiding.
+- Limitation: this is a modelling strategy for this specification, not a
+  mechanical translation. Rewriting the guard as "the segment is free" uses
+  what the guard means.
+
+Source: "Idiomatic (component-based) translation" in `translation.md`, and the
+files `idiomatic_*.mcrl2`.
+
+### 6. Checking LTL assertions in mCRL2 (≈ 1.5 pages)
 
 mCRL2 has no LTL and checks actions, not states. For `G p` the state, or the
-value of `p`, must be made visible as actions. The four approaches, each with
-a two-line snippet:
+value of `p`, must be made visible as actions. Recap of the three
+approaches from sections 4 and 5, plus the violation action:
 
 1. Check branch (Boolean self-loop) — the translation in section 4.
 2. Observation actions `at(t, p)`, with `p` written in the formula.
@@ -124,32 +150,6 @@ Mention that only `G p` is handled. Other LTL operators are an open point
 Sources: "LTL assertions" and "Alternative ways to check `G p`" in
 `translation.md`, "Property encodings on the direct translation" in
 `comparisons.md`.
-
-### 6. Idiomatic translation (≈ 2.5 pages)
-
-- Motivation: the direct translation copies the RSL* structure (one process,
-  global state). The usual mCRL2 style is components in parallel with local
-  state that synchronise on actions.
-- 6.1 Uncontrolled: one `Train` process per train, `||`, and why `allow` is
-  needed (one rule per step, no multi-actions). Short.
-- 6.2 Controlled: `Segment` processes with `Occupancy`, a move as the
-  multi-action `MOVE_RIGHT(t) | release(t, p) | claim(t, p + 1)`, and
-  `comm`, `allow` and `hide`. The RSL* guard over all other trains becomes
-  "the destination segment accepts the train". Listing of `Train`, `Segment`
-  and `init`.
-- 6.3 The property: no process has the whole state, so we use `at` (approach 2)
-  or a monitor (approach 4). Refer to section 5.
-- 6.4 Mapping table from RSL* constructs to the idiomatic model (from
-  `translation.md`).
-- 6.5 Correctness: strongly bisimilar to the direct translation, with the
-  observation actions hidden. The monitor versions are bisimilar without
-  hiding.
-- Limitation: this is a modelling strategy for this specification, not a
-  mechanical translation. Rewriting the guard as "the segment is free" uses
-  what the guard means.
-
-Source: "Idiomatic (component-based) translation" in `translation.md`, and the
-files `idiomatic_*.mcrl2`.
 
 ### 7. Performance comparison (≈ 2 pages)
 
@@ -216,7 +216,7 @@ repository.
 
 ## Results to produce before writing
 
-1. (done) Benchmarks with repetitions: section 5 uses
+1. (done) Benchmarks with repetitions: section 6 uses
    `benchmark/direct_encodings.py` (3×25, median of 5), section 7 uses
    `benchmark/fair.py` (2×10, 2×20, 2×40, median of 3).
 2. Write down the mCRL2 version (202607.0) and the machine for the setup.
