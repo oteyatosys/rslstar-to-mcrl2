@@ -281,16 +281,19 @@ it:
 ### Controlled with a controller
 
 `idiomatic_controller_controlled_instance.mcrl2` replaces the segment
-processes by one `Controller` process that holds the occupancy of all
-segments as a function `SegmentId -> Bool`. A move is the multi-action
-`MOVE_RIGHT(t) | request(p, p + 1)`, and the controller grants it with
-`grant(from, to)` only when `to` is free, and then updates the occupancy.
+processes by one `Controller` process that knows which segments are free,
+as a function `Free = SegmentId -> Bool` (initially `init_free`, the same
+function as in the segment model). A move is the multi-action
+`MOVE_RIGHT(t) | t_grant(p, p + 1)`. The controller offers `c_grant(from, to)`
+only when `free(to)` holds, and then marks `from` as free and `to` as not
+free. `comm({t_grant | c_grant -> granted}, ...)` pairs the two, and
+`granted` is hidden.
 
 The linear process has 6 action summands for any number of segments, against
 82 for the segment model at 5 segments and 6242 at 40, and it is as fast as the
 direct translation (see comparisons.md). The price is that the shared
 information is back in one process, as in the direct translation. If the
-controller held all positions instead of the occupancy, it could also evaluate
+controller held all positions instead of the free segments, it could also evaluate
 `one_train_per_segment` with the check branch, so no monitor would be needed.
 We keep the segment model as the main idiomatic model, because it is the one
 that differs from the direct translation.

@@ -19,11 +19,11 @@ map init_position: TrainId -> SegmentId;
 eqn init_position(t1) = 1;
     init_position(t2) = 4;
 
-% Occupancy of all segments, held by the controller, derived from init_position
-sort Occupied = SegmentId -> Bool;
-map init_occupied: Occupied;
+% Free segments, held by the controller, derived from init_position
+sort Free = SegmentId -> Bool;
+map init_free: Free;
 var s: SegmentId;
-eqn init_occupied(s) = exists t: TrainId. init_position(t) == s;
+eqn init_free(s) = forall t: TrainId. init_position(t) != s;
 
 % Rule names
 act MOVE_RIGHT, MOVE_LEFT: TrainId;
@@ -32,20 +32,20 @@ act MOVE_RIGHT, MOVE_LEFT: TrainId;
 act at: TrainId # SegmentId;
 
 % Asking for and granting a move from one segment to another
-act request,                        % train side
-    grant,                          % controller side
-    granted: SegmentId # SegmentId;  % synchronised (hidden)
+act t_grant,                        % train side
+    c_grant,                        % controller side
+    granted: SegmentId # SegmentId; % synchronised (hidden)
 
 % One train: moves when the controller grants it
 proc Train(t: TrainId, p: SegmentId) =
-     (p < _max && isSegmentId(p + 1)) -> MOVE_RIGHT(t) | request(p, p + 1) . Train(t, p + 1)
-   + (p > _min && isSegmentId(p - 1)) -> MOVE_LEFT(t)  | request(p, p - 1) . Train(t, p - 1)
+     (p < _max && isSegmentId(p + 1)) -> MOVE_RIGHT(t) | t_grant(p, p + 1) . Train(t, p + 1)
+   + (p > _min && isSegmentId(p - 1)) -> MOVE_LEFT(t)  | t_grant(p, p - 1) . Train(t, p - 1)
    + at(t, p) . Train(t, p);
 
-% Controller: grants a move to a free segment and updates the occupancy
-proc Controller(occupied: Occupied) =
-     sum from, to: SegmentId. !occupied(to) ->
-       grant(from, to) . Controller(occupied[from -> false][to -> true]);
+% Controller: grants a move to a free segment and updates which segments are free
+proc Controller(free: Free) =
+     sum from, to: SegmentId. free(to) ->
+       c_grant(from, to) . Controller(free[from -> true][to -> false]);
 
 % System: trains and controller in parallel, only granted moves allowed
 init
@@ -53,8 +53,8 @@ init
     allow({MOVE_RIGHT | granted,
            MOVE_LEFT  | granted,
            at},
-      comm({request | grant -> granted},
+      comm({t_grant | c_grant -> granted},
           Train(t1, init_position(t1))
        || Train(t2, init_position(t2))
-       || Controller(init_occupied)
+       || Controller(init_free)
       )));
