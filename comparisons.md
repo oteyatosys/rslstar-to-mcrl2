@@ -89,20 +89,20 @@ guard (the bound check):
 
 ```
 proc Train(t: TrainId, p: SegmentId) =
-     (p < _max && isSegmentId(p + 1)) -> MOVE_RIGHT(t) | release(p) | claim(p + 1) . Train(t, p + 1)
-   + (p > _min && isSegmentId(p - 1)) -> MOVE_LEFT(t)  | release(p) | claim(p - 1) . Train(t, p - 1)
+     (p < _max && isSegmentId(p + 1)) -> MOVE_RIGHT(t) | t_release(p) | t_claim(p + 1) . Train(t, p + 1)
+   + (p > _min && isSegmentId(p - 1)) -> MOVE_LEFT(t)  | t_release(p) | t_claim(p - 1) . Train(t, p - 1)
    + at(t, p) . Train(t, p);
 ```
 
 In the uncontrolled model a move is just `MOVE_RIGHT(t) . Train(t, p + 1)`.
 In the controlled model the RSL* condition over all other trains is replaced
-by **one process per segment**, which knows whether it is occupied. A move releases the old segment and claims the new one in the same
+by **one process per segment**, which knows whether it is free. A move releases the old segment and claims the new one in the same
 multi-action, so it can only happen if the new segment is free:
 
 ```
-proc Segment(s: SegmentId, occupied: Bool) =
-     !occupied -> grant(s) . Segment(s, true)
-   +  occupied -> free(s)  . Segment(s, false);
+proc Segment(s: SegmentId, free: Bool) =
+      free -> s_claim(s)   . Segment(s, false)
+   + !free -> s_release(s) . Segment(s, true);
 ```
 
 The processes are put in parallel. `comm` matches the train side with the
@@ -115,13 +115,13 @@ init
     allow({MOVE_RIGHT | released | claimed,
            MOVE_LEFT  | released | claimed,
            at},
-      comm({claim   | grant  -> claimed,
-            release | free   -> released},
+      comm({t_claim   | s_claim   -> claimed,
+            t_release | s_release -> released},
           Train(t1, init_position(t1))
        || Train(t2, init_position(t2))
-       || Segment(1, init_occupied(1))
+       || Segment(1, init_free(1))
        || ...
-       || Segment(5, init_occupied(5))
+       || Segment(5, init_free(5))
       )));
 ```
 
@@ -145,12 +145,14 @@ rewritten by hand.
 This solution keeps the idiomatic trains and segments, but adds a
 **monitor process** that keeps a copy of all positions, only for checking the
 property. The trains no longer have `at` actions. Instead, each move also
-reports itself to the monitor with `right(t)` or `left(t)`:
+synchronises with the monitor. The train offers `t_move_right(t)`, the
+monitor `m_move_right(t)`, and the communication is the visible
+`MOVE_RIGHT(t)` (likewise for left):
 
 ```
 proc Train(t: TrainId, p: SegmentId) =
-     (p < _max && isSegmentId(p + 1)) -> MOVE_RIGHT(t) | release(p) | claim(p + 1) | right(t) . Train(t, p + 1)
-   + (p > _min && isSegmentId(p - 1)) -> MOVE_LEFT(t)  | release(p) | claim(p - 1) | left(t)  . Train(t, p - 1);
+     (p < _max && isSegmentId(p + 1)) -> t_move_right(t) | t_release(p) | t_claim(p + 1) . Train(t, p + 1)
+   + (p > _min && isSegmentId(p - 1)) -> t_move_left(t)  | t_release(p) | t_claim(p - 1) . Train(t, p - 1);
 ```
 
 The monitor follows the moves and updates its copy of the state. Because it
@@ -159,8 +161,8 @@ the direct translation:
 
 ```
 proc Monitor(position: Positions) =
-     sum t: TrainId. m_right(t) . Monitor(position[t -> position(t) + 1])
-   + sum t: TrainId. m_left(t)  . Monitor(position[t -> position(t) - 1])
+     sum t: TrainId. m_move_right(t) . Monitor(position[t -> position(t) + 1])
+   + sum t: TrainId. m_move_left(t)  . Monitor(position[t -> position(t) - 1])
    + check_one_train_per_segment(one_train_per_segment(position)) . Monitor(position);
 ```
 
@@ -169,14 +171,14 @@ communications. Every move must now synchronise with the monitor as well:
 
 ```
 init
-  hide({claimed, released, moved_right, moved_left},
-    allow({MOVE_RIGHT | released | claimed | moved_right,
-           MOVE_LEFT  | released | claimed | moved_left,
+  hide({claimed, released},
+    allow({MOVE_RIGHT | released | claimed,
+           MOVE_LEFT  | released | claimed,
            check_one_train_per_segment},
-      comm({claim   | grant   -> claimed,
-            release | free    -> released,
-            right   | m_right -> moved_right,
-            left    | m_left  -> moved_left},
+      comm({t_move_right | m_move_right -> MOVE_RIGHT,
+            t_move_left  | m_move_left  -> MOVE_LEFT,
+            t_claim      | s_claim      -> claimed,
+            t_release    | s_release    -> released},
           Train(t1, init_position(t1))
        || ...
        || Monitor(init_position)

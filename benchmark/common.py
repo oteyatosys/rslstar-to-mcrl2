@@ -63,15 +63,15 @@ def scale(text, n, m):
     # Only in the idiomatic models.
     text = sub(r"Train\(t1, init_position\(t1\)\)\s*\|\| Train\(t2, init_position\(t2\)\)",
                "\n       || ".join(f"Train({t}, init_position({t}))" for t in trains), text)
-    text = sub(r"Segment\(1, init_occupied\(1\)\)(\s*\|\| Segment\(\d, init_occupied\(\d\)\))*",
-               "\n       || ".join(f"Segment({s}, init_occupied({s}))" for s in range(1, m + 1)), text)
+    text = sub(r"Segment\(1, init_free\(1\)\)(\s*\|\| Segment\(\d, init_free\(\d\)\))*",
+               "\n       || ".join(f"Segment({s}, init_free({s}))" for s in range(1, m + 1)), text)
     return text
 
 
 # Patterns that only occur in some of the models.
 OPTIONAL = {
     r"Train\(t1, init_position\(t1\)\)\s*\|\| Train\(t2, init_position\(t2\)\)",
-    r"Segment\(1, init_occupied\(1\)\)(\s*\|\| Segment\(\d, init_occupied\(\d\)\))*",
+    r"Segment\(1, init_free\(1\)\)(\s*\|\| Segment\(\d, init_free\(\d\)\))*",
 }
 
 

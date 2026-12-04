@@ -20,12 +20,12 @@ map init_position: Positions;
 eqn init_position(t1) = 1;
     init_position(t2) = 4;
 
-% Initially occupied segments, derived from init_position
-map init_occupied: SegmentId -> Bool;
+% Initially free segments, derived from init_position
+map init_free: SegmentId -> Bool;
 var s: SegmentId;
-eqn init_occupied(s) = exists t: TrainId. init_position(t) == s;
+eqn init_free(s) = forall t: TrainId. init_position(t) != s;
 
-% Rule names
+% Rule names, the result of a train and the monitor synchronising
 act MOVE_RIGHT, MOVE_LEFT: TrainId;
 
 % LTL assertion: G(one_train_per_segment)
@@ -38,47 +38,46 @@ eqn one_train_per_segment(position) =
 act check_one_train_per_segment: Bool;
 
 % Claiming and releasing a segment
-act claim, release,                 % train side
-    grant, free,                    % segment side
+act t_claim, t_release,             % train side
+    s_claim, s_release,             % segment side
     claimed, released: SegmentId;   % synchronised (hidden)
 
 % Reporting a move to the monitor
-act right, left,                    % train side
-    m_right, m_left,                % monitor side
-    moved_right, moved_left: TrainId;   % synchronised (hidden)
+act t_move_right, t_move_left,      % train side
+    m_move_right, m_move_left: TrainId;   % monitor side
 
 % One train: moves by releasing its segment and claiming the next
 proc Train(t: TrainId, p: SegmentId) =
-     (p < _max && isSegmentId(p + 1)) -> MOVE_RIGHT(t) | release(p) | claim(p + 1) | right(t) . Train(t, p + 1)
-   + (p > _min && isSegmentId(p - 1)) -> MOVE_LEFT(t)  | release(p) | claim(p - 1) | left(t)  . Train(t, p - 1);
+     (p < _max && isSegmentId(p + 1)) -> t_move_right(t) | t_release(p) | t_claim(p + 1) . Train(t, p + 1)
+   + (p > _min && isSegmentId(p - 1)) -> t_move_left(t)  | t_release(p) | t_claim(p - 1) . Train(t, p - 1);
 
-% One segment: granted to a train when not occupied, freed when the train leaves
-proc Segment(s: SegmentId, occupied: Bool) =
-     !occupied -> grant(s) . Segment(s, true)
-   +  occupied -> free(s)  . Segment(s, false);
+% One segment: claimed by a train when free, released when the train leaves
+proc Segment(s: SegmentId, free: Bool) =
+      free -> s_claim(s)   . Segment(s, false)
+   + !free -> s_release(s) . Segment(s, true);
 
 % Monitor: copy of all positions, used only for the LTL assertion
 proc Monitor(position: Positions) =
-     sum t: TrainId. m_right(t) . Monitor(position[t -> position(t) + 1])
-   + sum t: TrainId. m_left(t)  . Monitor(position[t -> position(t) - 1])
+     sum t: TrainId. m_move_right(t) . Monitor(position[t -> position(t) + 1])
+   + sum t: TrainId. m_move_left(t)  . Monitor(position[t -> position(t) - 1])
    + check_one_train_per_segment(one_train_per_segment(position)) . Monitor(position);
 
 % System: trains, segments and monitor in parallel, only complete moves allowed
 init
-  hide({claimed, released, moved_right, moved_left},
-    allow({MOVE_RIGHT | released | claimed | moved_right,
-           MOVE_LEFT  | released | claimed | moved_left,
+  hide({claimed, released},
+    allow({MOVE_RIGHT | released | claimed,
+           MOVE_LEFT  | released | claimed,
            check_one_train_per_segment},
-      comm({claim   | grant   -> claimed,
-            release | free    -> released,
-            right   | m_right -> moved_right,
-            left    | m_left  -> moved_left},
+      comm({t_move_right | m_move_right -> MOVE_RIGHT,
+            t_move_left  | m_move_left  -> MOVE_LEFT,
+            t_claim      | s_claim      -> claimed,
+            t_release    | s_release    -> released},
           Train(t1, init_position(t1))
        || Train(t2, init_position(t2))
-       || Segment(1, init_occupied(1))
-       || Segment(2, init_occupied(2))
-       || Segment(3, init_occupied(3))
-       || Segment(4, init_occupied(4))
-       || Segment(5, init_occupied(5))
+       || Segment(1, init_free(1))
+       || Segment(2, init_free(2))
+       || Segment(3, init_free(3))
+       || Segment(4, init_free(4))
+       || Segment(5, init_free(5))
        || Monitor(init_position)
       )));

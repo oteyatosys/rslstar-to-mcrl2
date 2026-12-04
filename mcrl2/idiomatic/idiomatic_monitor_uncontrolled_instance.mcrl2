@@ -20,7 +20,7 @@ map init_position: Positions;
 eqn init_position(t1) = 1;
     init_position(t2) = 4;
 
-% Rule names
+% Rule names, the result of a train and the monitor synchronising
 act MOVE_RIGHT, MOVE_LEFT: TrainId;
 
 % LTL assertion: G(one_train_per_segment)
@@ -33,30 +33,26 @@ eqn one_train_per_segment(position) =
 act check_one_train_per_segment: Bool;
 
 % Reporting a move to the monitor
-act right, left,                    % train side
-    m_right, m_left,                % monitor side
-    moved_right, moved_left: TrainId;   % synchronised (hidden)
+act t_move_right, t_move_left,      % train side
+    m_move_right, m_move_left: TrainId;   % monitor side
 
 % One train with its own position
 proc Train(t: TrainId, p: SegmentId) =
-     (p < _max && isSegmentId(p + 1)) -> MOVE_RIGHT(t) | right(t) . Train(t, p + 1)
-   + (p > _min && isSegmentId(p - 1)) -> MOVE_LEFT(t)  | left(t)  . Train(t, p - 1);
+     (p < _max && isSegmentId(p + 1)) -> t_move_right(t) . Train(t, p + 1)
+   + (p > _min && isSegmentId(p - 1)) -> t_move_left(t)  . Train(t, p - 1);
 
 % Monitor: copy of all positions, used only for the LTL assertion
 proc Monitor(position: Positions) =
-     sum t: TrainId. m_right(t) . Monitor(position[t -> position(t) + 1])
-   + sum t: TrainId. m_left(t)  . Monitor(position[t -> position(t) - 1])
+     sum t: TrainId. m_move_right(t) . Monitor(position[t -> position(t) + 1])
+   + sum t: TrainId. m_move_left(t)  . Monitor(position[t -> position(t) - 1])
    + check_one_train_per_segment(one_train_per_segment(position)) . Monitor(position);
 
 % System: trains and monitor in parallel, one move per step
 init
-  hide({moved_right, moved_left},
-    allow({MOVE_RIGHT | moved_right,
-           MOVE_LEFT  | moved_left,
-           check_one_train_per_segment},
-      comm({right | m_right -> moved_right,
-            left  | m_left  -> moved_left},
-          Train(t1, init_position(t1))
-       || Train(t2, init_position(t2))
-       || Monitor(init_position)
-      )));
+  allow({MOVE_RIGHT, MOVE_LEFT, check_one_train_per_segment},
+    comm({t_move_right | m_move_right -> MOVE_RIGHT,
+          t_move_left  | m_move_left  -> MOVE_LEFT},
+        Train(t1, init_position(t1))
+     || Train(t2, init_position(t2))
+     || Monitor(init_position)
+    ));
