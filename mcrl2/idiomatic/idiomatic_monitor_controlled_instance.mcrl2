@@ -20,10 +20,10 @@ map init_position: Positions;
 eqn init_position(t1) = 1;
     init_position(t2) = 4;
 
-% Initially free segments, derived from init_position
-map init_free: SegmentId -> Bool;
+% Initially occupied segments, derived from init_position
+map init_occupied: SegmentId -> Bool;
 var s: SegmentId;
-eqn init_free(s) = forall t: TrainId. init_position(t) != s;
+eqn init_occupied(s) = exists t: TrainId. init_position(t) == s;
 
 % Rule names
 act MOVE_RIGHT, MOVE_LEFT: TrainId;
@@ -39,7 +39,7 @@ act check_one_train_per_segment: Bool;
 
 % Claiming and releasing a segment
 act claim, release,                 % train side
-    accept, yield,                  % segment side
+    grant, free,                    % segment side
     claimed, released: SegmentId;   % synchronised (hidden)
 
 % Reporting a move to the monitor
@@ -52,10 +52,10 @@ proc Train(t: TrainId, p: SegmentId) =
      (p < _max && isSegmentId(p + 1)) -> MOVE_RIGHT(t) | release(p) | claim(p + 1) | right(t) . Train(t, p + 1)
    + (p > _min && isSegmentId(p - 1)) -> MOVE_LEFT(t)  | release(p) | claim(p - 1) | left(t)  . Train(t, p - 1);
 
-% One segment: accepts a train when free, freed when the train leaves
-proc Segment(s: SegmentId, free: Bool) =
-     free  -> accept(s) . Segment(s, false)
-   + !free -> yield(s)  . Segment(s, true);
+% One segment: granted to a train when not occupied, freed when the train leaves
+proc Segment(s: SegmentId, occupied: Bool) =
+     !occupied -> grant(s) . Segment(s, true)
+   +  occupied -> free(s)  . Segment(s, false);
 
 % Monitor: copy of all positions, used only for the LTL assertion
 proc Monitor(position: Positions) =
@@ -69,16 +69,16 @@ init
     allow({MOVE_RIGHT | released | claimed | moved_right,
            MOVE_LEFT  | released | claimed | moved_left,
            check_one_train_per_segment},
-      comm({claim   | accept  -> claimed,
-            release | yield   -> released,
+      comm({claim   | grant   -> claimed,
+            release | free    -> released,
             right   | m_right -> moved_right,
             left    | m_left  -> moved_left},
           Train(t1, init_position(t1))
        || Train(t2, init_position(t2))
-       || Segment(1, init_free(1))
-       || Segment(2, init_free(2))
-       || Segment(3, init_free(3))
-       || Segment(4, init_free(4))
-       || Segment(5, init_free(5))
+       || Segment(1, init_occupied(1))
+       || Segment(2, init_occupied(2))
+       || Segment(3, init_occupied(3))
+       || Segment(4, init_occupied(4))
+       || Segment(5, init_occupied(5))
        || Monitor(init_position)
       )));

@@ -96,13 +96,13 @@ proc Train(t: TrainId, p: SegmentId) =
 
 In the uncontrolled model a move is just `MOVE_RIGHT(t) . Train(t, p + 1)`.
 In the controlled model the RSL* condition over all other trains is replaced
-by **one process per segment**, which knows whether it is free. A move releases the old segment and claims the new one in the same
+by **one process per segment**, which knows whether it is occupied. A move releases the old segment and claims the new one in the same
 multi-action, so it can only happen if the new segment is free:
 
 ```
-proc Segment(s: SegmentId, free: Bool) =
-     free  -> accept(s) . Segment(s, false)
-   + !free -> yield(s)  . Segment(s, true);
+proc Segment(s: SegmentId, occupied: Bool) =
+     !occupied -> grant(s) . Segment(s, true)
+   +  occupied -> free(s)  . Segment(s, false);
 ```
 
 The processes are put in parallel. `comm` matches the train side with the
@@ -115,13 +115,13 @@ init
     allow({MOVE_RIGHT | released | claimed,
            MOVE_LEFT  | released | claimed,
            at},
-      comm({claim   | accept -> claimed,
-            release | yield  -> released},
+      comm({claim   | grant  -> claimed,
+            release | free   -> released},
           Train(t1, init_position(t1))
        || Train(t2, init_position(t2))
-       || Segment(1, init_free(1))
+       || Segment(1, init_occupied(1))
        || ...
-       || Segment(5, init_free(5))
+       || Segment(5, init_occupied(5))
       )));
 ```
 
@@ -173,8 +173,8 @@ init
     allow({MOVE_RIGHT | released | claimed | moved_right,
            MOVE_LEFT  | released | claimed | moved_left,
            check_one_train_per_segment},
-      comm({claim   | accept  -> claimed,
-            release | yield   -> released,
+      comm({claim   | grant   -> claimed,
+            release | free    -> released,
             right   | m_right -> moved_right,
             left    | m_left  -> moved_left},
           Train(t1, init_position(t1))

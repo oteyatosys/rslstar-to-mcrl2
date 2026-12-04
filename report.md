@@ -105,10 +105,10 @@ plus the 2 bisimulation checks).
   state that synchronise on actions.
 - 5.1 Uncontrolled: one `Train` process per train, `||`, and why `allow` is
   needed (one rule per step, no multi-actions). Short.
-- 5.2 Controlled: `Segment` processes with a Boolean `free`, a move as the
+- 5.2 Controlled: `Segment` processes with a Boolean `occupied`, a move as the
   multi-action `MOVE_RIGHT(t) | release(p) | claim(p + 1)`, and
   `comm`, `allow` and `hide`. The RSL* guard over all other trains becomes
-  "the destination segment accepts the train". Listing of `Train`, `Segment`
+  "the destination segment grants the claim". Listing of `Train`, `Segment`
   and `init`.
 - 5.3 The property: no process has the whole state, so we use `at`
   or a monitor. Introduce `at` (with its formula) and the monitor here, where they are needed.

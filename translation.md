@@ -230,7 +230,7 @@ particular guard means.
 | `position[t : TrainId]`                     | parameter `p` of process `Train(t, p)`                             |
 | `SegmentId = {\| n :- min <= n <= max \|}`  | `isSegmentId` on the new value of each move; in the controlled model there is one `Segment` process per value |
 | `position'[.t.] = position[.t.] + 1`        | `Train(t, p + 1)`                                                  |
-| `tr2 ~= t => position[.tr2.] ~= p + 1`      | (controlled) segment `p + 1` must accept the train, and it only does so when it is free |
+| `tr2 ~= t => position[.tr2.] ~= p + 1`      | (controlled) segment `p + 1` must grant the claim, and it only does so when it is not occupied |
 | `([=] t : TrainId :- ...)`                  | one `Train` process per train, in `\|\|`                           |
 | `init_constraint`                           | `init_position`, used in `init`                                    |
 | `G(all tr1, tr2 :- ...)`                    | the `at(t, p)` actions and the formula in `one_train_per_segment_at.mcf` |
@@ -246,9 +246,9 @@ instance per step, so only single actions are allowed.
 
 ### Controlled
 
-A segment only knows whether it is free (`Segment(s: SegmentId, free: Bool)`).
-Which segments are free initially is computed from `init_position`
-(`init_free(s) = forall t: TrainId. init_position(t) != s`), so trains and
+A segment only knows whether it is occupied (`Segment(s: SegmentId, occupied: Bool)`).
+Which segments are occupied initially is computed from `init_position`
+(`init_occupied(s) = exists t: TrainId. init_position(t) == s`), so trains and
 segments always start out agreeing, and the start positions are written down
 only once.
 
@@ -256,7 +256,7 @@ A train keeps the local part of each RSL* guard (the bound check). It does not
 check the other trains. Instead, the move is a multi-action
 `MOVE_RIGHT(t) | release(p) | claim(p + 1)` that releases the current
 segment and claims the destination in the same step, so it can only happen if
-both segments agree. A free segment accepts any train. This replaces the RSL*
+both segments agree. A segment that is not occupied grants any claim. This replaces the RSL*
 quantifier over all other trains.
 
 The segment does not need to know which train is on it: only the train on a
@@ -268,8 +268,8 @@ same number of summands and a strongly bisimilar state space.
 Both sides name the segment, so `comm` only matches them when they agree on
 it:
 
-- `comm` pairs `claim` with `accept` (giving `claimed`) and `release` with
-  `yield` (giving `released`);
+- `comm` pairs `claim` with `grant` (giving `claimed`) and `release` with
+  `free` (giving `released`);
 - `allow` lets only complete moves happen: a move whose claim or release has no
   partner is blocked. It also blocks two trains moving in the same step, which
   matches RSL* choosing one rule instance per step;
