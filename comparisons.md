@@ -128,16 +128,18 @@ init
 No process knows the whole state, so the property cannot be a function over
 it. Instead, each train shows its position with the observation action
 `at(t, p)` (the last summand of `Train`), and the property is written in the
-formula, in terms of these actions: two different trains must never offer
-`at` for the same segment in the same state.
+formula, in terms of these actions. Each `position[.t.]` of the RSL*
+predicate becomes a variable that `at` binds to the train's position, and
+the positions are then compared as in RSL*:
 
 ```
-[true*] forall tr1, tr2: TrainId, s: Int.
-  (val(tr1 != tr2) => !(<at(tr1, s)>true && <at(tr2, s)>true))
+[true*] forall tr1, tr2: TrainId, p1, p2: Int.
+  (val(tr1 != tr2) =>
+     ((<at(tr1, p1)>true && <at(tr2, p2)>true) => val(p1 != p2)))
 ```
 
 Cost of the property: **one self-loop per train per state**, and a formula
-that quantifies over trains and segments. The property also had to be
+that quantifies over trains and positions. The property also had to be
 rewritten by hand.
 
 ### Idiomatic + monitor
