@@ -1,7 +1,5 @@
 % G(all tr1, tr2 :- tr1 ~= tr2 => position[.tr1.] ~= position[.tr2.])
-% Every train always offers at(t, p) for its own position p, so
-% <at(tr, p)>true holds exactly when p is the position of tr. Each
-% position[.tr.] becomes a variable p bound in this way.
-[true*] forall tr1, tr2: TrainId, p1, p2: Int.
-  (val(tr1 != tr2) =>
-     ((<at(tr1, p1)>true && <at(tr2, p2)>true) => val(p1 != p2)))
+% Every train always offers at(t, p) for its own position p, so in each
+% reachable state two different trains must never both offer at(_, s).
+[true*] forall tr1, tr2: TrainId, s: Int.
+  (val(tr1 != tr2) => !(<at(tr1, s)>true && <at(tr2, s)>true))
