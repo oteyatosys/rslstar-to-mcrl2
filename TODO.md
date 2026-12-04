@@ -28,3 +28,8 @@
 - Compare the idiomatic models with the direct translations. The goal is to see if the idiomatic models are faster to check. See comparisons.md. The models
   are this small (10 and 25 states), so timing them will mostly measure tool
   start-up; bigger instances (more trains, more segments) are probably needed.
+
+- Go over the comments in every model (`mcrl2/direct/`, `mcrl2/idiomatic/`),
+  property file (`mcrl2/properties/`) and `run.sh`, so they are consistent
+  with the report. Then copy the files used in the report appendix to
+  `report/examples/` again.
