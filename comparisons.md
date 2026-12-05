@@ -406,3 +406,25 @@ Rerun with median of 3 runs, 3 to 5 trains (`trains.py`, used in the report):
 |   |        | idiomatic | 3044     | 0.13 | 37.74  | 44.90  |
 | 5 | 15504  | direct    | 3        | 0.05 | 7.06   | 9.84   |
 |   |        | idiomatic | 3805     | 0.16 | 151.02 | 184.58 |
+
+## Deriving the `at` formula from the RSL* predicate
+
+Four forms of the `at` formula for `G(all tr1, tr2 :- tr1 ~= tr2 => position[.tr1.] ~= position[.tr2.])`,
+`pbessolve`, 30-60 s limit:
+
+| Form | direct + `sum t. at(t, position(t))`, 2 trains, 5 seg. | idiomatic, 2 trains, 10 seg. |
+|------|------:|------:|
+| flat: `forall tr1, tr2: TrainId, p1, p2: Int. (<at(tr1,p1)>true && <at(tr2,p2)>true) => val(tr1 != tr2 => p1 != p2)` | 0.14 s | 0.19 s |
+| nested, trains outer: `forall tr1, tr2. (forall p1, p2. ...)` | **> 30 s (no result)** | 0.20 s |
+| nested, positions outer: `forall p1, p2. (forall tr1, tr2. ...)` | 0.14 s | 0.19 s |
+| local exists (used in report §7): `forall tr1, tr2. (val(tr1 != tr2) => exists p1, p2: Int. <at(tr1,p1)>true && <at(tr2,p2)>true && val(p1 != p2))` | 0.14 s | 0.20 s |
+
+All finished runs give the expected verdicts (local exists also checked on the
+uncontrolled models: `false`). The local exists form keeps the RSL* predicate and
+only replaces each state-reading comparison; it is correct under any quantifier
+or negation because each train offers exactly one `at(t, p)` per state. Why the
+nested trains-outer form does not terminate on the direct model is not known.
+
+`lps2lts --multiaction="check_one_train_per_segment(false)"` detected nothing on
+the uncontrolled direct model in mCRL2 202607.0, although the LTS has 5 such
+transitions; `--action` matches by name only.
