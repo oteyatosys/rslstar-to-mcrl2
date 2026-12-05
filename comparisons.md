@@ -395,3 +395,14 @@ run, default options. All verdicts `true`.
 - An earlier attempt at 40 segments was stopped: the direct model took 28.6 s
   (lts) for 4 trains (91390 states), and 5 trains has 658008 states; the
   idiomatic model would have taken hours.
+
+Rerun with median of 3 runs, 3 to 5 trains (`trains.py`, used in the report):
+
+| n | States | Model     | Summands | lin  | lts    | solve  |
+|--:|-------:|-----------|---------:|-----:|-------:|-------:|
+| 3 | 1140   | direct    | 3        | 0.05 | 0.35   | 0.42   |
+|   |        | idiomatic | 2283     | 0.11 | 6.84   | 7.84   |
+| 4 | 4845   | direct    | 3        | 0.05 | 1.61   | 2.15   |
+|   |        | idiomatic | 3044     | 0.13 | 37.74  | 44.90  |
+| 5 | 15504  | direct    | 3        | 0.05 | 7.06   | 9.84   |
+|   |        | idiomatic | 3805     | 0.16 | 151.02 | 184.58 |
