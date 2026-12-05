@@ -1,13 +1,14 @@
-"""Section 7: is the idiomatic model a better model for the mCRL2 tools than
+"""Section 6: is the idiomatic model a better model for the mCRL2 tools than
 the direct translation? Both use the same property encoding, at(t, p) with
 one_train_per_segment_at.mcf, so their state spaces are identical (see
-comparisons.md). Two models per instance:
+comparisons.md). Only the controlled instance is measured, since the trains
+and segments only interact there. Two models:
 
   direct     the folded direct translation, positions as a function
   idiomatic  trains (and segments) in parallel, positions as Int parameters
 
-The unfolded direct translation is not measured: it is bisimilar to the
-folded one and its linear process does not grow either (report, Section 6).
+The unfolded direct translation is not measured: its linear process is almost
+the same as the folded one and does not grow either (report, Section 6).
 
 The number of segments grows, the number of trains is fixed at 2. The times
 are the median of REPEATS runs.
@@ -41,7 +42,7 @@ def direct(text, encoding="at"):
 def main():
     setup()
     print(HEADER, flush=True)
-    for k in ["uncontrolled", "controlled"]:
+    for k in ["controlled"]:
         for n, m in CONFIGS:
             models = [
                 ("direct + at", lambda: direct(scale(read_model(f"{k.capitalize()}_trains_instance"), n, m))),
