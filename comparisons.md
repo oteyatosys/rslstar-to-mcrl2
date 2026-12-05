@@ -269,6 +269,10 @@ formula.
 
 ## Direct vs idiomatic: the same encoding on both sides
 
+> The unfolded rows below are kept as a record. `fair.py` no longer measures
+> the unfolded model; the report argues instead that it cannot differ much from
+> the folded one (bisimilar, same conditions per state, no growth in summands).
+
 The question is whether the idiomatic style is a better way to model the
 problem for the mCRL2 tools. To answer it, the direct and the idiomatic model
 must check the property in the same way. Both therefore use `at(t, p)` and

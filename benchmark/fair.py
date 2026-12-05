@@ -1,12 +1,13 @@
 """Section 7: is the idiomatic model a better model for the mCRL2 tools than
 the direct translation? Both use the same property encoding, at(t, p) with
 one_train_per_segment_at.mcf, so their state spaces are identical (see
-comparisons.md). Three models per instance:
+comparisons.md). Two models per instance:
 
   direct     the folded direct translation, positions as a function
   idiomatic  trains (and segments) in parallel, positions as Int parameters
-  unfolded   the unfolded direct translation, positions as Int parameters;
-             it has one rule per train, so it only exists for 2 trains
+
+The unfolded direct translation is not measured: it is bisimilar to the
+folded one and its linear process does not grow either (report, Section 6).
 
 The number of segments grows, the number of trains is fixed at 2. The times
 are the median of REPEATS runs.
@@ -23,8 +24,6 @@ REPEATS = 3
 FORMULA = "one_train_per_segment_at.mcf"
 
 CHECK = re.compile(r"check_one_train_per_segment\(one_train_per_segment\((\w+)\)\) \.\s*(\w+)\(\1\);")
-UNFOLDED_CHECK = re.compile(
-    r"check_one_train_per_segment\(one_train_per_segment\(position_t1, position_t2\)\) \.\s*(\w+)\(position_t1, position_t2\);")
 
 
 def direct(text, encoding="at"):
@@ -39,15 +38,6 @@ def direct(text, encoding="at"):
     return text
 
 
-def unfolded(text):
-    """Replace the check branch of an unfolded model by at(t1, ...) and at(t2, ...)."""
-    text = text.replace("act check_one_train_per_segment: Bool;", "act at: TrainId # SegmentId;")
-    text, count = UNFOLDED_CHECK.subn(
-        r"at(t1, position_t1) . \1(position_t1, position_t2)\n  + at(t2, position_t2) . \1(position_t1, position_t2);", text)
-    assert count == 1, "check branch not found"
-    return text
-
-
 def main():
     setup()
     print(HEADER, flush=True)
@@ -56,8 +46,6 @@ def main():
             models = [
                 ("direct + at", lambda: direct(scale(read_model(f"{k.capitalize()}_trains_instance"), n, m))),
                 ("idiomatic + at", lambda: scale(read_model(f"idiomatic_at_{k}_instance"), n, m)),
-                ("unfolded + at", lambda: unfolded(read_model(f"{k.capitalize()}_trains_instance_unfolded")
-                                                   .replace("_max = 5;", f"_max = {m};"))),
             ]
             for name, make in models:
                 base = os.path.join(OUT, f"fair_{k}_{name.split()[0]}_{n}_{m}")
