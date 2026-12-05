@@ -367,3 +367,27 @@ running time.
 
   It is as fast as the direct translation, but it puts the shared information
   back in one process.
+
+## Scaling the number of trains (`benchmark/trains.py`)
+
+Controlled instance, 20 segments, 2 to 5 trains, both models with `at`, single
+run, default options. All verdicts `true`.
+
+| n | States | Transitions | Model     | Summands | lin  | lts    | solve  |
+|--:|-------:|------------:|-----------|---------:|-----:|-------:|-------:|
+| 2 | 190    | 1064        | direct    | 3        | 0.06 | 0.15   | 0.16   |
+|   |        |             | idiomatic | 1522     | 0.09 | 0.89   | 1.00   |
+| 3 | 1140   | 9234        | direct    | 3        | 0.05 | 0.34   | 0.43   |
+|   |        |             | idiomatic | 2283     | 0.11 | 6.96   | 7.91   |
+| 4 | 4845   | 50388       | direct    | 3        | 0.06 | 1.57   | 2.07   |
+|   |        |             | idiomatic | 3044     | 0.13 | 38.33  | 45.00  |
+| 5 | 15504  | 193800      | direct    | 3        | 0.05 | 7.13   | 9.87   |
+|   |        |             | idiomatic | 3805     | 0.16 | 153.57 | 185.43 |
+
+- Each extra train adds 761 idiomatic summands (linear in n at fixed m).
+- Cost per state grows in both: direct about 0.3 ms (n=3) to 0.5 ms (n=5),
+  from the quantifier over trains; idiomatic about 6 to 10 ms.
+- From 3 trains on the idiomatic model stays about 20 times slower.
+- An earlier attempt at 40 segments was stopped: the direct model took 28.6 s
+  (lts) for 4 trains (91390 states), and 5 trains has 658008 states; the
+  idiomatic model would have taken hours.
