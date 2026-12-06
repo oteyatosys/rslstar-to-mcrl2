@@ -470,3 +470,11 @@ same expression as an *action argument* costs nothing measurable, and a small
 condition costs nothing either. With the compiled rewriter (`-rjittyc`) all
 variants are within ~3%. A detail of how `lps2lts` evaluates large summand
 conditions with jitty, not a property of the encoding.
+
+Follow-up (jitty, same instance): the extra cost scales with the size of the
+condition (10 of the 20 comparisons as condition: +0.8 s, all 20: +1.9 s),
+while the same expressions as action argument add nothing. `p -> check(p) . X`
+(predicate both as condition and argument) costs the same as the condition
+alone (8.94 s). The labels show the argument is fully evaluated
+(`check_one_train_per_segment(true)` on all 15504 check transitions).
+`--cached` does not help (9.0 s). The cause inside lps2lts was not traced.
