@@ -447,3 +447,26 @@ transitions; `--action` matches by name only.
 
 Check and `at` are indistinguishable; violation is ~20% slower despite the
 fewest transitions (cause not investigated). All verdicts `true`.
+
+### Why the violation encoding is slower
+
+`lps2lts`, direct controlled, 5 trains, 20 segments (15504 states), median of 3.
+Variants of the check branch:
+
+| Check branch | jitty (s) | jittyc (s) |
+|---|---:|---:|
+| `check(p) . X` (check summand) | 7.18 | 6.67 |
+| `delta` (no encoding at all) | 7.26 | 6.63 |
+| `!p -> violation . X` | 9.08 | 6.84 |
+| `(p == false) -> violation . X`, `p -> delta <> violation . X`, `!p -> violation . delta` | 9.09-9.35 | 6.83-6.86 |
+| `p -> ok . X` (positive condition) | 9.16 | 6.83 |
+| `true -> ok . X`, `pos(t1) > 0 -> ok . X`, `pos(t1) != pos(t2) -> ok . X` | 7.30-7.34 | - |
+| `check(!p) . X` | 7.27 | - |
+
+So the slowdown is not the negation, the missing self-loop or the violation
+action: any summand whose *condition* is the full predicate (20 comparisons
+for 5 trains) costs ~1.9 s extra with the default jitty rewriter, while the
+same expression as an *action argument* costs nothing measurable, and a small
+condition costs nothing either. With the compiled rewriter (`-rjittyc`) all
+variants are within ~3%. A detail of how `lps2lts` evaluates large summand
+conditions with jitty, not a property of the encoding.
