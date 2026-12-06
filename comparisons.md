@@ -428,3 +428,22 @@ nested trains-outer form does not terminate on the direct model is not known.
 `lps2lts --multiaction="check_one_train_per_segment(false)"` detected nothing on
 the uncontrolled direct model in mCRL2 202607.0, although the LTS has 5 such
 transitions; `--action` matches by name only.
+
+## Encodings of G(p) on the direct controlled model (report §7)
+
+`python3 benchmark/encodings.py`: folded direct controlled, 20 segments, median of 3.
+
+| Trains | States | Encoding  | Transitions | `lps2lts` (s) | `pbessolve` (s) |
+|-------:|-------:|-----------|------------:|------:|------:|
+| 3 |  1140 | check     |   6954 | 0.33 |  0.40 |
+|   |       | at        |   9234 | 0.33 |  0.41 |
+|   |       | violation |   5814 | 0.36 |  0.42 |
+| 4 |  4845 | check     |  35853 | 1.56 |  2.01 |
+|   |       | at        |  50388 | 1.55 |  2.07 |
+|   |       | violation |  31008 | 1.84 |  2.29 |
+| 5 | 15504 | check     | 131784 | 7.23 |  9.96 |
+|   |       | at        | 193800 | 7.21 | 10.04 |
+|   |       | violation | 116280 | 9.14 | 11.93 |
+
+Check and `at` are indistinguishable; violation is ~20% slower despite the
+fewest transitions (cause not investigated). All verdicts `true`.
