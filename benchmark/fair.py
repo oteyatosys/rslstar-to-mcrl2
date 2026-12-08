@@ -1,19 +1,10 @@
-"""Section 6: is the idiomatic model a better model for the mCRL2 tools than
-the direct translation? Both use the same property encoding, at(t, p) with
-one_train_per_segment_at.mcf, so their state spaces are identical (see
-comparisons.md). Only the controlled instance is measured, since the trains
-and segments only interact there. Two models:
+"""Table 3 of the report (performance section): the folded direct translation
+and the idiomatic model of the controlled instance with 2 trains and 10, 20
+and 40 segments. Both use the observation actions at(t, p) with
+one_train_per_segment_at.mcf, so their state spaces are identical. Times are
+the median of REPEATS runs.
 
-  direct     the folded direct translation, positions as a function
-  idiomatic  trains (and segments) in parallel, positions as Int parameters
-
-The unfolded direct translation is not measured: its linear process is almost
-the same as the folded one and does not grow either (report, Section 6).
-
-The number of segments grows, the number of trains is fixed at 2. The times
-are the median of REPEATS runs.
-
-Run from anywhere, with the mCRL2 tools on PATH:  python3 benchmark/fair.py
+Run with the mCRL2 tools on PATH:  python3 benchmark/fair.py
 """
 import os
 import re
@@ -27,14 +18,11 @@ FORMULA = "one_train_per_segment_at.mcf"
 CHECK = re.compile(r"check_one_train_per_segment\(one_train_per_segment\((\w+)\)\) \.\s*(\w+)\(\1\);")
 
 
-def direct(text, encoding="at"):
-    """Replace the check branch of a folded direct model by the given encoding
-    (at, or none for no observation)."""
-    if encoding == "at":
-        text = text.replace("act check_one_train_per_segment: Bool;", "act at: TrainId # SegmentId;")
-        text, count = CHECK.subn(r"sum t: TrainId. at(t, \1(t)) . \2(\1);", text)
-    else:
-        text, count = CHECK.subn("delta;", text)
+def direct(text):
+    """Replace the check summand of a folded direct model by the observation
+    actions sum t: TrainId. at(t, position(t))."""
+    text = text.replace("act check_one_train_per_segment: Bool;", "act at: TrainId # SegmentId;")
+    text, count = CHECK.subn(r"sum t: TrainId. at(t, \1(t)) . \2(\1);", text)
     assert count == 1, "check branch not found"
     return text
 

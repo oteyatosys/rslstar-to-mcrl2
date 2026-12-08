@@ -1,4 +1,4 @@
-% Idiomatic translation of ../../rsl/Controlled_trains_instance.rsl with a monitor process (see ../../translation.md)
+% Idiomatic translation of ../../rsl/Controlled_trains_instance.rsl with a monitor process
 
 % Types
 sort TrainId = struct t1 | t2;

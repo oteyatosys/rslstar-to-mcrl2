@@ -1,4 +1,4 @@
-% Translation of ../../rsl/Uncontrolled_trains_instance_unfolded.rsl (see ../../translation.md)
+% Translation of ../../rsl/Uncontrolled_trains_instance_unfolded.rsl
 
 % Types
 sort TrainId = struct t1 | t2;
@@ -49,6 +49,6 @@ proc uncontrolled_trains(position_t1,position_t2: SegmentId) =
     (position_t2 > _min && isSegmentId(position_t2 - 1)) ->
       MOVE_LEFT_t2 . uncontrolled_trains(position_t1, position_t2 - 1)
   +
-    % Observation for the LTL assertion
+    % Check summand for the LTL assertion
     check_one_train_per_segment(one_train_per_segment(position_t1, position_t2)) .
       uncontrolled_trains(position_t1, position_t2);

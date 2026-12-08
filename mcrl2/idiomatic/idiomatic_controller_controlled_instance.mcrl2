@@ -1,4 +1,4 @@
-% Idiomatic translation of ../../rsl/Controlled_trains_instance.rsl with one controller process (see ../../translation.md)
+% Idiomatic translation of ../../rsl/Controlled_trains_instance.rsl with one controller process
 
 % Types
 sort TrainId = struct t1 | t2;
@@ -28,7 +28,7 @@ eqn init_free(s) = forall t: TrainId. init_position(t) != s;
 % Rule names
 act MOVE_RIGHT, MOVE_LEFT: TrainId;
 
-% Observation for the LTL assertion
+% Observation action for the LTL assertion
 act at: TrainId # SegmentId;
 
 % Asking for and granting a move from one segment to another

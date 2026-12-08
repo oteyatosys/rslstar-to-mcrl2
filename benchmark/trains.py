@@ -1,12 +1,10 @@
-"""Section 6: how do the direct and idiomatic models scale with the number of
-trains? Controlled instance only, 20 segments, 3 to 5 trains. Both models use
-the at(t, p) encoding, as in fair.py, so their state spaces are identical.
+"""Table 4 of the report (performance section): the folded direct translation
+and the idiomatic model of the controlled instance with 20 segments and 3 to
+5 trains, both with the observation actions at(t, p) as in fair.py. Each tool
+call has a time limit of TIMEOUT seconds, and later configurations of a model
+are skipped after a timeout. Times are the median of REPEATS runs.
 
-The idiomatic model becomes very slow, so each tool call has a time limit
-(TIMEOUT seconds) and later configurations of a model are skipped after a
-timeout. Times are the median of REPEATS runs.
-
-Run from anywhere, with the mCRL2 tools on PATH:  python3 benchmark/trains.py
+Run with the mCRL2 tools on PATH:  python3 benchmark/trains.py
 """
 import os
 import subprocess

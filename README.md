@@ -21,7 +21,9 @@ version each segment is also a process, and a train must claim a free segment
 before it can enter it. That replaces the RSL* guard over all other trains.
 `mcrl2/idiomatic/idiomatic_controller_controlled_instance.mcrl2` is a variant
 of the controlled version with one controller process instead of the segment
-processes.
+processes, and `mcrl2/idiomatic/idiomatic_monitor_controlled_instance.mcrl2`
+adds a monitor process that keeps a copy of all positions and reports
+`check_one_train_per_segment(b)` like the direct translation.
 These files are an alternative modelling strategy for these two schemes, not a
 general way of translating RSL*.
 
@@ -69,14 +71,15 @@ mCRL2 202607.0.
 
 ## Benchmarks
 
-The running-time comparisons in `comparisons.md` are made with the first two scripts below.
-They scale the models to more trains and segments and write them to
-`out/benchmark/`:
+The scripts in `benchmark/` scale the models to more trains and segments,
+write them to `out/benchmark/` and time the mCRL2 tools (median of 3 runs).
+Each one produces a result in the report:
 
 ```sh
-python3 benchmark/direct_encodings.py   # property encodings on the direct model, under a minute
-python3 benchmark/fair.py        # direct vs idiomatic, same encoding, about 2 minutes
-python3 benchmark/solutions.py   # the three solutions (not used in the report), a few seconds
+python3 benchmark/fair.py        # Table 3: direct vs idiomatic, 2 trains, 10/20/40 segments, about 2 minutes
+python3 benchmark/trains.py      # Table 4: direct vs idiomatic, 20 segments, 3 to 5 trains, about 20 minutes
+python3 benchmark/encodings.py   # check summand vs observation actions on the direct model, about 2 minutes
+python3 benchmark/formulas.py    # the two placements of the quantifiers in the at formula, about 1 minute
 ```
 
-The sizes are set in `CONFIGS` at the top of each script.
+`common.py` holds the shared code for scaling the models and running the tools.

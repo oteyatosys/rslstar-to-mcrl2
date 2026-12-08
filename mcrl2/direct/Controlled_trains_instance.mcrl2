@@ -1,4 +1,4 @@
-% Translation of ../../rsl/Controlled_trains_instance.rsl (see ../../translation.md)
+% Translation of ../../rsl/Controlled_trains_instance.rsl
 
 % Types
 sort TrainId = struct t1 | t2;
@@ -54,6 +54,6 @@ proc controlled_trains(position: Positions) =
             MOVE_LEFT(t) .
             controlled_trains(position[t -> position(t) - 1]))
     +
-    % Observation for the LTL assertion
+    % Check summand for the LTL assertion
     check_one_train_per_segment(one_train_per_segment(position)) .
         controlled_trains(position);
