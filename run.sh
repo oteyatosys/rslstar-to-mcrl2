@@ -1,9 +1,11 @@
 #!/bin/sh
 # Check mcrl2/properties/one_train_per_segment_check.mcf for each of the four translations, then
 # check that each translation is strongly bisimilar to its unfolded version.
-# Then do the same for the two idiomatic translations: check
-# mcrl2/properties/one_train_per_segment_at.mcf, and compare each with the direct
-# translation of the same scheme.
+# Then do the same for the idiomatic translations with observation actions and
+# the controller version: check mcrl2/properties/one_train_per_segment_at.mcf,
+# and compare each with the direct translation of the same scheme.
+# Finally check the monitor version with one_train_per_segment_check.mcf and
+# compare it with the direct translation.
 # Requires the mCRL2 tools used below on PATH.
 set -e
 cd "$(dirname "$0")"
@@ -75,3 +77,16 @@ for pair in idiomatic_at_uncontrolled_instance:Uncontrolled_trains_instance \
     result=$(ltscompare -q -ebisim "out/${idiomatic}_hidden.aut" "out/${direct}_hidden.aut")
     echo "$idiomatic bisimilar to $direct: $result"
 done
+
+# The monitor version. The monitor keeps a copy of all positions and reports
+# check_one_train_per_segment(b) like the direct translation, so it uses the
+# same formula file. Its visible actions are the same as in the direct
+# translation, so the two are compared without renaming or hiding.
+model=idiomatic_monitor_controlled_instance
+mcrl22lps "mcrl2/idiomatic/$model.mcrl2" "out/$model.lps"
+lps2pbes --formula=mcrl2/properties/one_train_per_segment_check.mcf "out/$model.lps" "out/$model.pbes"
+result=$(pbessolve "out/$model.pbes")
+echo "$model: $result"
+lps2lts "out/$model.lps" "out/$model.aut"
+result=$(ltscompare -q -ebisim "out/$model.aut" "out/Controlled_trains_instance.aut")
+echo "$model bisimilar to Controlled_trains_instance: $result"

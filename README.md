@@ -53,14 +53,18 @@ idiomatic_controller_controlled_instance: true
 idiomatic_at_uncontrolled_instance bisimilar to Uncontrolled_trains_instance: true
 idiomatic_at_controlled_instance bisimilar to Controlled_trains_instance: true
 idiomatic_controller_controlled_instance bisimilar to Controlled_trains_instance: true
+idiomatic_monitor_controlled_instance: true
+idiomatic_monitor_controlled_instance bisimilar to Controlled_trains_instance: true
 ```
 
 `false` means that two trains can reach the same segment. Lines 5 and 6
 compare each translation with its unfolded version up to strong bisimulation.
 The script first renames actions such as `MOVE_RIGHT(t1)` to `MOVE_RIGHT_t1`;
-the comment in `run.sh` explains why. The last three lines compare each idiomatic
+the comment in `run.sh` explains why. Lines 10 to 12 compare each idiomatic
 translation with the direct translation of the same scheme, with the
-observation actions hidden on both sides. The results were produced with
+observation actions hidden on both sides. The monitor version reports
+`check_one_train_per_segment(b)` like the direct translation, so the last two
+lines use the same formula file and compare it without hiding. The results were produced with
 mCRL2 202607.0.
 
 ## Benchmarks
