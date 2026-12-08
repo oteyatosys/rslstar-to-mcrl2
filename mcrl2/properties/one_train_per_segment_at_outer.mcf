@@ -1,0 +1,6 @@
+% G(all tr1, tr2 :- tr1 ~= tr2 => position[.tr1.] ~= position[.tr2.])
+% The RSL* predicate is kept as it is. position[.tr1.] and position[.tr2.]
+% become p1 and p2, which the outer quantifier extracts from at(t, p).
+[true*] forall p1, p2: Int.
+  (forall tr1, tr2: TrainId.
+     ((<at(tr1, p1)>true && <at(tr2, p2)>true) => val(tr1 != tr2 => p1 != p2)))

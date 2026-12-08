@@ -1,0 +1,6 @@
+% The same formula as one_train_per_segment_at_outer.mcf, with the quantifier
+% over p1 and p2 inside the one over the trains. Logically the same, but
+% pbessolve gives no result within 30 s on the direct controlled model.
+[true*] forall tr1, tr2: TrainId.
+  (forall p1, p2: Int.
+     ((<at(tr1, p1)>true && <at(tr2, p2)>true) => val(tr1 != tr2 => p1 != p2)))
