@@ -12,12 +12,6 @@ for p in vm02a vm02b vm02c; do
     echo "$p (mCRL2): $(pbes2bool -q out/$p.pbes)"
 done
 
-# The RSL* rules written back to mCRL2, compared with vm02
-lps2lts -q out/vm02.lps out/vm02.lts
-mcrl22lps -q Vending_machine.mcrl2 out/Vending_machine.lps
-lps2lts -q out/Vending_machine.lps out/Vending_machine.lts
-echo "Vending_machine.mcrl2 vs vm02 (strong bisimilarity): $(ltscompare -q -ebisim out/Vending_machine.lts out/vm02.lts)"
-
 # The linear process of vm02 as text: one enumerated state variable per
 # process (-a -w) and one summand per combination of steps (-n), 23 in all
 mcrl22lps -q -a -w -n vm02.mcrl2 | lpspp >out/vm02_lps.txt

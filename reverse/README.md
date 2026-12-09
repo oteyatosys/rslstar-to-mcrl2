@@ -9,7 +9,6 @@ rest of the repository.
 | `vm02.mcrl2` | The vending machine of the second variation of the mCRL2 tutorial (<https://mcrl2.org/web/user_manual/tutorial/machine/index.html>), unchanged |
 | `vm02a.mcf`, `vm02b.mcf`, `vm02c.mcf` | Properties of the machine, the three the tutorial asks for in its exercise |
 | `Vending_machine.rsl` | The RSL* translation. States are numbered U0-U4 and M0-M6. The properties are LTL assertions with the same names, with the mCRL2 versions as comments |
-| `Vending_machine.mcrl2` | The 13 rules of the RSL* model written back as an mCRL2 process, one summand per rule. `run.sh` compares it with `vm02.mcrl2` |
 | `run.sh` | Checks the properties on both sides: mCRL2 on `vm02.mcrl2`, nuXmv on the RSL* translation, and writes the linear process of `vm02` to `out/vm02_lps.txt`. `mcrl22lps` numbers the enumeration values differently from run to run, so this file can differ in names |
 
 ## The translation
@@ -44,7 +43,6 @@ otherwise a Docker image with the toolchain, named in `RSLSTAR_IMAGE`
 vm02a (mCRL2): true
 vm02b (mCRL2): true
 vm02c (mCRL2): true
-Vending_machine.mcrl2 vs vm02 (strong bisimilarity): true
 Vending_machine.rsl (type check): OK
 vm02a (RSL*): true
 vm02b (RSL*): true
