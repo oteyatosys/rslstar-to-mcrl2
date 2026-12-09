@@ -1,0 +1,2 @@
+% no three 10ct coins can be inserted in a row (expected: true)
+[true* . coin10 . coin10 . coin10] false

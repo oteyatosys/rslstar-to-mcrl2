@@ -1,0 +1,156 @@
+scheme Vending_machine =
+    class
+        type
+            -- The states of each process are the terms that are left to do,
+            -- numbered in the order in which they are found (report, Table 5).
+            -- Each comment gives the remaining term and the actions after
+            -- which the state is reached.
+            UserState ==
+                  U0    -- User                                                 start
+                | U1    -- (optA + ins10.(optC + chg20) + chg10).User           ins10
+                | U2    -- (optA.chg10 + optC + chg20).User                     ins20
+                | U3    -- (optC + chg20).User                                  ins10.ins10
+                | U4,   -- chg10.User                                           ins20.optA
+
+            MachState ==
+                  M0    -- Mach                                                 start
+                | M1    -- (putA.prod + acc10.(putC.prod + ret20) + ret10).Mach acc10
+                | M2    -- (putA.prod.ret10 + putC.prod + ret20).Mach           acc20
+                | M3    -- prod.Mach                                            acc10.putA, acc10.acc10.putC, acc20.putC
+                | M4    -- (putC.prod + ret20).Mach                             acc10.acc10
+                | M5    -- prod.ret10.Mach                                      acc20.putA
+                | M6,   -- ret10.Mach                                           acc20.putA.prod
+
+            -- The last action, so that LTL assertions can refer to actions.
+            -- none marks the start state, which no action leads into.
+            Action == none | coin10 | coin20 | readyA | readyC | out10 | out20 | prod
+
+        transition_system [TS]
+            variable
+                user : UserState,
+                mach : MachState,
+                last : Action
+
+            init_constraint
+                user = U0,
+                mach = M0,
+                last = none
+
+            -- One rule for each allowed action and each reachable pair of
+            -- states (report, Tables 6 and 7). A communication a|b -> c
+            -- changes both variables, prod only changes mach. Every rule
+            -- sets last to its action.
+            transition_rules
+                -- coin10 = ins10|acc10
+                [COIN_10_a]
+                    user = U0 /\ mach = M0 ==>
+                        user' = U1,
+                        mach' = M1,
+                        last' = coin10
+                [=]
+                [COIN_10_b]
+                    user = U1 /\ mach = M1 ==>
+                        user' = U3,
+                        mach' = M4,
+                        last' = coin10
+                [=]
+                -- coin20 = ins20|acc20
+                [COIN_20]
+                    user = U0 /\ mach = M0 ==>
+                        user' = U2,
+                        mach' = M2,
+                        last' = coin20
+                [=]
+                -- readyA = optA|putA
+                [READY_APPLE_a]
+                    user = U1 /\ mach = M1 ==>
+                        user' = U0,
+                        mach' = M3,
+                        last' = readyA
+                [=]
+                [READY_APPLE_b]
+                    user = U2 /\ mach = M2 ==>
+                        user' = U4,
+                        mach' = M5,
+                        last' = readyA
+                [=]
+                -- readyC = optC|putC
+                [READY_CHOCOLATE_a]
+                    user = U3 /\ mach = M4 ==>
+                        user' = U0,
+                        mach' = M3,
+                        last' = readyC
+                [=]
+                [READY_CHOCOLATE_b]
+                    user = U2 /\ mach = M2 ==>
+                        user' = U0,
+                        mach' = M3,
+                        last' = readyC
+                [=]
+                -- out10 = chg10|ret10
+                [OUT_10_a]
+                    user = U1 /\ mach = M1 ==>
+                        user' = U0,
+                        mach' = M0,
+                        last' = out10
+                [=]
+                [OUT_10_b]
+                    user = U4 /\ mach = M6 ==>
+                        user' = U0,
+                        mach' = M0,
+                        last' = out10
+                [=]
+                -- out20 = chg20|ret20
+                [OUT_20_a]
+                    user = U3 /\ mach = M4 ==>
+                        user' = U0,
+                        mach' = M0,
+                        last' = out20
+                [=]
+                [OUT_20_b]
+                    user = U2 /\ mach = M2 ==>
+                        user' = U0,
+                        mach' = M0,
+                        last' = out20
+                [=]
+                -- prod, machine only
+                [PROD_a]
+                    mach = M3 ==>
+                        mach' = M0,
+                        last' = prod
+                [=]
+                [PROD_b]
+                    mach = M5 ==>
+                        mach' = M6,
+                        last' = prod
+            end
+
+        -- The mCRL2 properties (vm02a.mcf to vm02d.mcf) translated to LTL.
+        -- true* becomes G, each action in a sequence one X step, and
+        -- [ ... ] false a negation. A negated action !a must be an action
+        -- that has happened, so it also excludes none.
+        ltl_assertion
+            -- vm02a: no three 10ct coins can be inserted in a row
+            --   [true* . coin10 . coin10 . coin10] false
+            [vm02a] TS |-
+                G(~(last = coin10 /\ X(last = coin10 /\ X(last = coin10)))),
+
+            -- vm02b: no chocolate after 10ct only
+            --   [true* . !coin10 . coin10 . readyC] false
+            [vm02b] TS |-
+                G(~((last ~= coin10 /\ last ~= none) /\ X(last = coin10 /\ X(last = readyC)))),
+
+            -- vm02c: no apple or chocolate without a coin, no chocolate with only 10ct
+            --   [ true* . !(coin10 || coin20) . readyA ] false &&
+            --   [ true* . !(coin10 || coin20) . readyC ] false &&
+            --   [ true* . !coin10 . coin10 . readyC ] false
+            [vm02c] TS |-
+                G(~((last ~= coin10 /\ last ~= coin20 /\ last ~= none) /\ X(last = readyA))) /\
+                G(~((last ~= coin10 /\ last ~= coin20 /\ last ~= none) /\ X(last = readyC))) /\
+                G(~((last ~= coin10 /\ last ~= none) /\ X(last = coin10 /\ X(last = readyC)))),
+
+            -- vm02d: no apple after two 10ct coins
+            --   [true* . coin10 . coin10 . readyA] false
+            [vm02d] TS |-
+                G(~(last = coin10 /\ X(last = coin10 /\ X(last = readyA))))
+    end

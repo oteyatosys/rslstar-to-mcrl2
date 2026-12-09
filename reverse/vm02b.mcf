@@ -1,0 +1,5 @@
+% no chocolate after 10ct only (expected: true)
+% The !coin10 step makes the checked coin10 the first coin of a purchase.
+% A path that starts with coin10 . readyC is not covered, which is harmless
+% here because the user cannot choose chocolate after one 10ct coin.
+[true* . !coin10 . coin10 . readyC] false

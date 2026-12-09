@@ -1,0 +1,5 @@
+% no apple or chocolate without a coin, no chocolate with only 10 cents
+% (expected: true)
+[ true* . !(coin10 || coin20) . readyA ] false &&
+[ true* . !(coin10 || coin20) . readyC ] false &&
+[ true* . !coin10 . coin10 . readyC ] false
