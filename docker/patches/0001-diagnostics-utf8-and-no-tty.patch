@@ -1,0 +1,24 @@
+diff --git a/rslstar-transpiler/src/Diagnostic.fs b/rslstar-transpiler/src/Diagnostic.fs
+index 13729fe..63bc337 100644
+--- a/rslstar-transpiler/src/Diagnostic.fs
++++ b/rslstar-transpiler/src/Diagnostic.fs
+@@ -52,7 +52,9 @@ let findFilePositions (path: string) errors =
+     |> snd
+ 
+ let writeParagraph (leftPadding: string) text =
+-    Seq.chunkBySize (Console.WindowWidth - leftPadding.Length * 2) text
++    // Console.WindowWidth is 0 when stdout is not a terminal (pipes, scripts).
++    let width = if Console.WindowWidth > 0 then Console.WindowWidth else 100
++    Seq.chunkBySize (max 20 (width - leftPadding.Length * 2)) text
+     |> Seq.iteri (fun i (line: char array) ->
+         let padding = if i = 0 then "" else leftPadding
+         Console.Write(String.Concat(padding, line, Environment.NewLine)))
+@@ -89,7 +91,7 @@ let printDiagnostic path (error: IDiagnostic) filePos =
+     Console.WriteLine()
+ 
+ let printDiagnostics path errors =
+-    Console.OutputEncoding <- Text.Encoding.Unicode
++    Console.OutputEncoding <- Text.UTF8Encoding(false)
+ 
+     let sortedErrors =
+         Seq.map (fun (error: IDiagnostic) -> error, Option.map snd (snd error.Label)) errors

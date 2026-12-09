@@ -1,0 +1,39 @@
+diff --git a/src/Transpiler/Program.fs b/src/Transpiler/Program.fs
+index 0b479c7..74cdeb3 100644
+--- a/src/Transpiler/Program.fs
++++ b/src/Transpiler/Program.fs
+@@ -90,13 +90,28 @@ let main args =
+                             printfn "Finished translation successfully."
+                             printfn "Model checking..."
+                             
++                            // Resolve the check file: an absolute path is used as is; a relative
++                            // path is looked up in the current directory, then next to the
++                            // executable. NuSMV gets its own default file. A missing file is an
++                            // error (nuXmv/NuSMV would otherwise exit silently and the run would be
++                            // reported as successful).
+                             let check_file =
+-                                if Path.IsPathRooted(check_file_path) then
+-                                    match be with
+-                                    | Nuxmv _ -> nuxmv_check
+-                                    | Nusmv _ -> nusmv_check
+-                                    | Rtt _ -> "" // Does not need a check file
+-                                else Path.Combine(System.AppContext.BaseDirectory, check_file_path)
++                                match be with
++                                | Rtt _ -> "" // Does not need a check file
++                                | _ ->
++                                    let requested =
++                                        match be with
++                                        | Nusmv _ when check_file_path = nuxmv_check -> nusmv_check
++                                        | _ -> check_file_path
++                                    let candidates =
++                                        if Path.IsPathRooted(requested) then [ requested ]
++                                        else [ Path.GetFullPath(requested); Path.Combine(System.AppContext.BaseDirectory, requested) ]
++                                    match List.tryFind File.Exists candidates with
++                                    | Some f -> f
++                                    | None ->
++                                        if newPath <> "" && not keep_generated then File.Delete(newPath)
++                                        eprintfn "Check file not found: %s" requested
++                                        exit 2
+                             
+                             Result.mapError Seq.cast<IDiagnostic> (run_model_checker be keep_generated check_file newPath)
+                         | err, newPath ->
