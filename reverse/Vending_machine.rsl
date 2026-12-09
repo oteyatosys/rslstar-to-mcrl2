@@ -22,7 +22,7 @@ scheme Vending_machine =
                 | M6,   -- ret10.Mach                                           acc20.putA.prod
 
             -- The last action, so that LTL assertions can refer to actions.
-            -- none marks the start state, which no action leads into.
+            -- none means that no action has happened yet.
             Action == none | coin10 | coin20 | readyA | readyC | out10 | out20 | prod
 
         transition_system [TS]

@@ -26,8 +26,8 @@ rest of the repository.
   several pairs of states gets one rule per pair (`COIN_10_a`, `COIN_10_b`).
   `prod` is not synchronised and only changes the machine's state.
 * A variable `last` holds the last action, so that LTL assertions can refer
-  to actions. Every rule sets it, and `none` marks the start state, which no
-  action leads into.
+  to actions. Every rule sets it, and `none` means that no action has
+  happened yet.
 * A property `[true* . a1 . ... . an] false` becomes
   `G(~(p1 /\ X(p2 /\ ... X(pn))))`, where `pi` is `last = ai`. A negated
   action `!a` becomes `last ~= a /\ last ~= none`, since it must be an
