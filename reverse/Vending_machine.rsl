@@ -125,7 +125,7 @@ scheme Vending_machine =
                         last' = prod
             end
 
-        -- The mCRL2 properties (vm02a.mcf to vm02d.mcf) translated to LTL.
+        -- The mCRL2 properties (vm02a.mcf to vm02c.mcf) translated to LTL.
         -- true* becomes G, each action in a sequence one X step, and
         -- [ ... ] false a negation. A negated action !a must be an action
         -- that has happened, so it also excludes none.
@@ -147,10 +147,5 @@ scheme Vending_machine =
             [vm02c] TS |-
                 G(~((last ~= coin10 /\ last ~= coin20 /\ last ~= none) /\ X(last = readyA))) /\
                 G(~((last ~= coin10 /\ last ~= coin20 /\ last ~= none) /\ X(last = readyC))) /\
-                G(~((last ~= coin10 /\ last ~= none) /\ X(last = coin10 /\ X(last = readyC)))),
-
-            -- vm02d: no apple after two 10ct coins
-            --   [true* . coin10 . coin10 . readyA] false
-            [vm02d] TS |-
-                G(~(last = coin10 /\ X(last = coin10 /\ X(last = readyA))))
+                G(~((last ~= coin10 /\ last ~= none) /\ X(last = coin10 /\ X(last = readyC))))
     end

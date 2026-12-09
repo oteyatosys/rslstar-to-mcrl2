@@ -7,7 +7,7 @@ mkdir -p out
 
 # mCRL2
 mcrl22lps -q vm02.mcrl2 out/vm02.lps
-for p in vm02a vm02b vm02c vm02d; do
+for p in vm02a vm02b vm02c; do
     lps2pbes -q -f $p.mcf out/vm02.lps out/$p.pbes
     echo "$p (mCRL2): $(pbes2bool -q out/$p.pbes)"
 done

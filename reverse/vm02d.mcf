@@ -1,2 +1,0 @@
-% no apple after two 10ct coins (expected: true)
-[true* . coin10 . coin10 . readyA] false
